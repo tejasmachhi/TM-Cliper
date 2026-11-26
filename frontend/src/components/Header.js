@@ -22,7 +22,7 @@ export default function Header({ onMenuToggle }) {
     localStorage.setItem('clipgenius_theme', nextTheme);
   };
 
-  const displayName = user 
+  const displayName = user
     ? (user.name ? user.name.replace('ClipGenius', 'TM Cliper') : user.email)
     : 'Creator';
 
@@ -41,17 +41,17 @@ export default function Header({ onMenuToggle }) {
     }}>
       <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {/* Mobile Hamburger Menu Toggle */}
-        <button 
+        <button
           onClick={onMenuToggle}
           className="mobile-menu-btn"
-          style={{ 
-            display: 'none', 
-            padding: '8px', 
-            borderRadius: '8px', 
-            border: '1px solid var(--border-color)', 
+          style={{
+            display: 'none',
+            padding: '8px',
+            borderRadius: '8px',
+            border: '1px solid var(--border-color)',
             background: 'var(--pill-bg)',
             color: 'var(--text-primary)',
-            cursor: 'pointer' 
+            cursor: 'pointer'
           }}
           aria-label="Toggle Navigation Menu"
         >
@@ -69,11 +69,11 @@ export default function Header({ onMenuToggle }) {
 
       <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         {/* User Guide Link */}
-        <Link 
-          href="/docs" 
+        <Link
+          href="/docs"
           className="system-pill desktop-only"
-          style={{ 
-            cursor: 'pointer', 
+          style={{
+            cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
@@ -108,42 +108,32 @@ export default function Header({ onMenuToggle }) {
           <span>Engine: <strong style={{ color: 'var(--text-primary)' }}>Universal AI</strong></span>
         </div>
 
-        {/* User Profile Pill */}
-        {isAuthenticated && user ? (
-          <div style={{ 
-            display: 'inline-flex', 
-            alignItems: 'center', 
-            gap: '8px', 
-            padding: '5px 10px', 
+        {/* Direct Free Action Button */}
+        <Link
+          href="/create"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '6px 14px',
             borderRadius: '8px',
-            border: '1px solid var(--border-color)',
-            background: 'var(--pill-bg)'
-          }}>
-            <div style={{ width: '22px', height: '22px', borderRadius: '6px', background: 'var(--text-primary)', color: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '10px' }}>
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', maxWidth: '120px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {displayName}
-            </span>
-            <button 
-              onClick={() => logout(true)}
-              style={{ display: 'flex', alignItems: 'center', color: '#ef4444', marginLeft: '2px', cursor: 'pointer', padding: '2px' }}
-              title="Logout"
-            >
-              <LogOut size={13} />
-            </button>
-          </div>
-        ) : (
-          <Link href="/login" className="btn btn-primary btn-sm" style={{ padding: '6px 14px' }}>
-            Sign In
-          </Link>
-        )}
+            background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+            color: '#ffffff',
+            fontWeight: 700,
+            fontSize: '12px',
+            boxShadow: '0 2px 8px rgba(124, 58, 237, 0.25)',
+            textDecoration: 'none'
+          }}
+        >
+          <Sparkles size={13} />
+          <span>Generate Clips (Free)</span>
+        </Link>
 
         {/* Theme Toggle Button */}
-        <button 
+        <button
           onClick={toggleTheme}
-          style={{ 
-            cursor: 'pointer', 
+          style={{
+            cursor: 'pointer',
             padding: '7px 10px',
             background: 'var(--pill-bg)',
             border: '1px solid var(--border-color)',

@@ -50,8 +50,8 @@ def get_or_create_default_user(db: Session) -> User:
                 name="TM Cliper Creator",
                 email="creator@tmcliper.ai",
                 password_hash=hash_password("admin123"),
-                subscription_plan="CREATOR",
-                credits=300,
+                subscription_plan="FREE_UNLIMITED",
+                credits=999999,
                 is_admin=True
             )
             db.add(user)
@@ -60,9 +60,11 @@ def get_or_create_default_user(db: Session) -> User:
         except Exception:
             db.rollback()
             user = db.query(User).first()
-    elif user.name == "ClipGenius Creator":
+    else:
         user.name = "TM Cliper Creator"
         user.email = "creator@tmcliper.ai"
+        user.subscription_plan = "FREE_UNLIMITED"
+        user.credits = 999999
         try:
             db.commit()
             db.refresh(user)

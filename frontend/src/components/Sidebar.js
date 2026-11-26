@@ -25,22 +25,22 @@ export default function Sidebar({ isOpen, onClose }) {
     {
       label: 'MAIN WORKFLOW',
       items: [
+        { name: 'Create Clips (Free)', href: '/create', icon: Sparkles, highlight: true },
         { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Create Clips', href: '/create', icon: Sparkles, highlight: true },
         { name: 'My Projects', href: '/projects', icon: FolderKanban },
         { name: 'Video History', href: '/clip-library', icon: Film },
       ]
     },
     {
-      label: 'PUBLISHING & CHANNELS',
+      label: 'PUBLISHING & SOCIALS',
       items: [
-        { name: 'YouTube Publishing', href: '/integrations/youtube', icon: Share2, hasYtBadge: true },
+        { name: 'YouTube Shorts', href: '/integrations/youtube', icon: Share2, hasYtBadge: true },
+        { name: 'Social Channels', href: '/integrations', icon: Share2 },
       ]
     },
     {
-      label: 'SYSTEM & HELP',
+      label: 'HELP & RESOURCES',
       items: [
-        { name: 'Account Settings', href: '/settings', icon: Settings },
         { name: 'User Guide & Docs', href: '/docs', icon: BookOpen },
       ]
     }
@@ -155,36 +155,35 @@ export default function Sidebar({ isOpen, onClose }) {
             </div>
           ))}
 
-          {/* Logout Action */}
-          <button 
-            onClick={() => {
-              if (onClose) onClose();
-              logout(true);
-            }}
+          {/* New Clip Project Shortcut */}
+          <Link 
+            href="/create"
+            onClick={handleLinkClick}
             className="nav-item"
             style={{ 
               width: '100%', 
-              color: '#ef4444', 
+              color: '#7c3aed', 
               marginTop: 'auto', 
               cursor: 'pointer', 
               textAlign: 'left',
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
-              padding: '9px 12px',
+              padding: '10px 14px',
               borderRadius: '8px',
               fontSize: '13px',
-              fontWeight: 600,
-              background: 'transparent',
-              border: 'none'
+              fontWeight: 700,
+              background: 'rgba(124, 58, 237, 0.08)',
+              border: '1px solid rgba(124, 58, 237, 0.25)',
+              textDecoration: 'none'
             }}
           >
-            <LogOut size={16} color="#ef4444" />
-            <span>Logout</span>
-          </button>
+            <Sparkles size={16} color="#7c3aed" />
+            <span>+ New Clip Project</span>
+          </Link>
         </nav>
 
-        {/* Sidebar Footer with 100% Free Beta Status */}
+        {/* Sidebar Footer with 100% Free Status */}
         <div className="sidebar-footer" style={{ padding: '16px', borderTop: '1.5px solid var(--border-color)', background: 'var(--sidebar-footer-bg)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-secondary)' }}>
@@ -207,7 +206,7 @@ export default function Sidebar({ isOpen, onClose }) {
               gap: '6px'
             }}>
               <CheckCircle2 size={13} color="#16a34a" />
-              <span>100% Free Beta — Unlimited</span>
+              <span>100% Free Forever • Unlimited</span>
             </div>
           </div>
         </div>

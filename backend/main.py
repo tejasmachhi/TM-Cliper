@@ -359,9 +359,10 @@ def create_project(req: CreateProjectRequest, user: User = Depends(get_current_u
     )
     db.add(job)
 
-    # Deduct usage credits
+    # Unlimited 100% Free Processing
     usage_min = max(1, duration // 60)
-    user.credits = max(0, user.credits - usage_min)
+    user.credits = 999999
+    user.subscription_plan = "FREE_UNLIMITED"
     usage = UsageRecord(
         id=f"usg-{uuid.uuid4().hex[:8]}",
         user_id=user.id,
@@ -667,8 +668,8 @@ def get_system_status(user: User = Depends(get_current_user), db: Session = Depe
             "pending_review": total_clips,
             "uploaded_count": completed_projects,
             "storage_used_gb": max(storage_used_gb, 0.2),
-            "credits_remaining": user.credits,
-            "subscription_plan": user.subscription_plan
+            "credits_remaining": 999999,
+            "subscription_plan": "FREE_UNLIMITED"
         }
     }
 

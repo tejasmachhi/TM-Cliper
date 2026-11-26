@@ -1,122 +1,81 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { api } from '@/utils/api';
 
+const DEFAULT_FREE_USER = {
+  id: 'usr-creator',
+  name: 'TM Creator',
+  email: 'creator@tmcliper.ai',
+  subscription_plan: 'FREE_UNLIMITED',
+  credits: 999999,
+  plan: 'FREE_UNLIMITED'
+};
+
 const defaultAuthValue = {
-  user: null,
-  token: null,
+  user: DEFAULT_FREE_USER,
+  token: 'free-unlimited-access-token',
   loading: false,
-  isAuthenticated: false,
-  login: async () => {},
-  register: async () => {},
+  isAuthenticated: true,
+  login: async () => DEFAULT_FREE_USER,
+  register: async () => DEFAULT_FREE_USER,
   logout: () => {},
-  refreshUser: async () => {},
+  refreshUser: async () => DEFAULT_FREE_USER,
 };
 
 const AuthContext = createContext(defaultAuthValue);
 
 export function AuthProvider({ children }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(DEFAULT_FREE_USER);
+  const [token, setToken] = useState('free-unlimited-access-token');
+  const [loading, setLoading] = useState(false);
 
-  // Initialize auth from localStorage on mount
+  // Initialize and optionally sync with default user in backend
   useEffect(() => {
-    const savedToken = localStorage.getItem('clipgenius_token');
-    const savedUser = localStorage.getItem('clipgenius_user');
-
-    if (savedToken) {
-      setToken(savedToken);
-      if (savedUser) {
-        try {
-          setUser(JSON.parse(savedUser));
-        } catch (e) {}
-      }
-
-      // Verify token with backend
-      api.getMe()
-        .then(res => {
-          if (res && res.id) {
-            setUser(res);
-            localStorage.setItem('clipgenius_user', JSON.stringify(res));
-          }
-        })
-        .catch(() => {
-          // Token invalid or expired
-          logout(false);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    } else {
-      setLoading(false);
-    }
+    api.getMe()
+      .then(res => {
+        if (res && res.id) {
+          setUser({
+            ...res,
+            subscription_plan: 'FREE_UNLIMITED',
+            credits: 999999,
+            plan: 'FREE_UNLIMITED'
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback to local default user with zero auth gating
+        setUser(DEFAULT_FREE_USER);
+      });
   }, []);
 
-  const login = async (email, password) => {
-    const res = await api.login({ email, password });
-    if (res && res.token) {
-      setToken(res.token);
-      setUser(res.user);
-      localStorage.setItem('clipgenius_token', res.token);
-      localStorage.setItem('clipgenius_user', JSON.stringify(res.user));
-      
-      const searchParams = new URLSearchParams(window.location.search);
-      const redirectUrl = searchParams.get('redirect') || '/dashboard';
-      router.push(redirectUrl);
-      return res.user;
-    }
-    throw new Error('Login failed');
+  const login = async () => {
+    router.push('/dashboard');
+    return DEFAULT_FREE_USER;
   };
 
-  const register = async (name, email, password) => {
-    const res = await api.register({ name, email, password });
-    if (res && res.token) {
-      setToken(res.token);
-      setUser(res.user);
-      localStorage.setItem('clipgenius_token', res.token);
-      localStorage.setItem('clipgenius_user', JSON.stringify(res.user));
-      
-      const searchParams = new URLSearchParams(window.location.search);
-      const redirectUrl = searchParams.get('redirect') || '/dashboard';
-      router.push(redirectUrl);
-      return res.user;
-    }
-    throw new Error('Registration failed');
+  const register = async () => {
+    router.push('/create');
+    return DEFAULT_FREE_USER;
   };
 
-  const logout = (redirect = true) => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('clipgenius_token');
-    localStorage.removeItem('clipgenius_user');
-    if (redirect) {
-      router.push('/login');
-    }
+  const logout = () => {
+    setUser(DEFAULT_FREE_USER);
+    router.push('/');
   };
 
   const refreshUser = async () => {
-    try {
-      const res = await api.getMe();
-      if (res && res.id) {
-        setUser(res);
-        localStorage.setItem('clipgenius_user', JSON.stringify(res));
-      }
-    } catch (e) {}
+    return user;
   };
-
-  const isAuthenticated = Boolean(user && token);
 
   return (
     <AuthContext.Provider value={{
       user,
       token,
-      loading,
-      isAuthenticated,
+      loading: false,
+      isAuthenticated: true,
       login,
       register,
       logout,

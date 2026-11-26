@@ -1,7 +1,10 @@
 import datetime
 from sqlalchemy import Column, String, Integer, Float, DateTime, ForeignKey, Text, Boolean, JSON
 from sqlalchemy.orm import relationship
-from backend.database.session import Base
+try:
+    from backend.database.session import Base
+except ImportError:
+    from database.session import Base
 
 class User(Base):
     __tablename__ = "users"

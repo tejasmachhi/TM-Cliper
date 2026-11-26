@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Info
 } from 'lucide-react';
+import ConfirmModal from '@/components/ConfirmModal';
 import YouTubeLogo from '@/components/YouTubeLogo';
 import { api } from '@/utils/api';
 import { useToast } from '@/context/ToastContext';
@@ -26,6 +27,7 @@ export default function ConnectedAccounts() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const [statusData, setStatusData] = useState({
     connected: false,
     configured: true,
@@ -112,10 +114,8 @@ export default function ConnectedAccounts() {
   };
 
   // Disconnect handler
-  const handleDisconnect = async () => {
-    if (!confirm('Are you sure you want to disconnect this YouTube account? Your generated clips will not be deleted.')) {
-      return;
-    }
+  const handleConfirmDisconnect = async () => {
+    setShowDisconnectModal(false);
     setLoading(true);
     try {
       await api.disconnectYouTubeAccount();
@@ -126,6 +126,10 @@ export default function ConnectedAccounts() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDisconnect = () => {
+    setShowDisconnectModal(true);
   };
 
   // Save publishing preferences
@@ -450,6 +454,18 @@ export default function ConnectedAccounts() {
           )}
         </div>
       </div>
+
+      {/* Disconnect Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showDisconnectModal}
+        onClose={() => setShowDisconnectModal(false)}
+        onConfirm={handleConfirmDisconnect}
+        title="Disconnect YouTube Account?"
+        description="Are you sure you want to disconnect your YouTube channel? You can reconnect anytime via Google OAuth 2.0."
+        confirmText="Yes, Disconnect"
+        variant="danger"
+        loading={loading}
+      />
     </div>
   );
 }

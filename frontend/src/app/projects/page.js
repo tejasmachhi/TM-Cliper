@@ -15,14 +15,18 @@ import {
 } from 'lucide-react';
 import { api } from '@/utils/api';
 import Link from 'next/link';
+import { useToast } from '@/context/ToastContext';
+import ConfirmModal from '@/components/ConfirmModal';
 
 export default function ProjectsPage() {
+  const { toast } = useToast();
   const [projects, setProjects] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const fetchProjects = () => {
     api.getProjects()
@@ -43,19 +47,27 @@ export default function ProjectsPage() {
       await api.renameProject(id, editName.trim());
       setProjects(prev => prev.map(p => p.id === id ? { ...p, project_name: editName.trim() } : p));
       setEditingId(null);
+      toast.success('Project renamed successfully.');
     } catch (err) {
-      alert('Rename failed: ' + err.message);
+      toast.error('Rename failed: ' + err.message);
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!confirm(`Are you sure you want to delete "${name}"? This removes all rendered clips and media files.`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await api.deleteProject(id);
-      setProjects(prev => prev.filter(p => p.id !== id));
+      await api.deleteProject(deleteTarget.id);
+      setProjects(prev => prev.filter(p => p.id !== deleteTarget.id));
+      toast.success(`Deleted project "${deleteTarget.name}".`);
     } catch (err) {
-      alert('Delete failed: ' + err.message);
+      toast.error('Delete failed: ' + err.message);
+    } finally {
+      setDeleteTarget(null);
     }
+  };
+
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name });
   };
 
   const filteredProjects = projects.filter(p => {
@@ -235,6 +247,17 @@ export default function ProjectsPage() {
           )}
         </div>
       </div>
+
+      {/* Delete Project Confirmation Modal */}
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Project & Media?"
+        description={deleteTarget ? `Are you sure you want to permanently delete "${deleteTarget.name}"? All rendered clips, thumbnails, and files for this video will be removed.` : ''}
+        confirmText="Yes, Delete Project"
+        variant="danger"
+      />
     </div>
   );
 }

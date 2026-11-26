@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Film, Play, Download, Trash2, Filter, Sparkles, CheckSquare, Square, Clock } from 'lucide-react';
+import { Film, Play, Download, Trash2, Filter, Sparkles, CheckSquare, Square, Clock, Copy, Share2 } from 'lucide-react';
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import UploadToYouTubeModal from '@/components/UploadToYouTubeModal';
+import ConfirmModal from '@/components/ConfirmModal';
 import YouTubeLogo from '@/components/YouTubeLogo';
 import { useToast } from '@/context/ToastContext';
 import Link from 'next/link';
@@ -19,6 +20,14 @@ export default function ClipLibraryPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [uploadingClip, setUploadingClip] = useState(null);
+  const [confirmModalConfig, setConfirmModalConfig] = useState({
+    isOpen: false,
+    title: '',
+    description: '',
+    confirmText: 'Confirm',
+    variant: 'primary',
+    action: () => {}
+  });
 
   const fetchClips = () => {
     api.getClips().then(res => {
@@ -53,36 +62,53 @@ export default function ClipLibraryPage() {
     );
   };
 
-  const handleBatchDelete = async () => {
+  const handleBatchDelete = () => {
     if (selectedIds.length === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedIds.length} clip(s)? This will free up local storage space.`)) return;
-    
-    setIsDeleting(true);
-    try {
-      await api.batchDeleteClips(selectedIds);
-      toast.success(`Deleted ${selectedIds.length} clip(s).`);
-      setClips(prev => prev.filter(c => !selectedIds.includes(c.id)));
-      setSelectedIds([]);
-    } catch (err) {
-      toast.error('Batch delete failed: ' + err.message);
-    } finally {
-      setIsDeleting(false);
-    }
+    setConfirmModalConfig({
+      isOpen: true,
+      title: `Delete ${selectedIds.length} Clip(s)?`,
+      description: `Are you sure you want to delete ${selectedIds.length} selected clip(s)? This will permanently free up disk storage.`,
+      confirmText: 'Yes, Delete',
+      variant: 'danger',
+      action: async () => {
+        setIsDeleting(true);
+        try {
+          await api.batchDeleteClips(selectedIds);
+          toast.success(`Deleted ${selectedIds.length} clip(s).`);
+          setClips(prev => prev.filter(c => !selectedIds.includes(c.id)));
+          setSelectedIds([]);
+        } catch (err) {
+          toast.error('Batch delete failed: ' + err.message);
+        } finally {
+          setIsDeleting(false);
+          setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
-  const handleCleanupOld = async () => {
-    if (!confirm('Auto-Clean: Delete clips and storage older than 3 days?')) return;
-    setIsDeleting(true);
-    try {
-      const res = await api.cleanupOldClips(3);
-      toast.success(`Cleaned up ${res.deleted_count || 0} clip(s) older than 3 days.`);
-      fetchClips();
-      setSelectedIds([]);
-    } catch (err) {
-      toast.error('Auto-clean failed: ' + err.message);
-    } finally {
-      setIsDeleting(false);
-    }
+  const handleCleanupOld = () => {
+    setConfirmModalConfig({
+      isOpen: true,
+      title: 'Auto-Clean Old Storage?',
+      description: 'Delete rendered clips and temp video files older than 3 days to free up hard drive space?',
+      confirmText: 'Clean Storage',
+      variant: 'warning',
+      action: async () => {
+        setIsDeleting(true);
+        try {
+          const res = await api.cleanupOldClips(3);
+          toast.success(`Cleaned up ${res.deleted_count || 0} clip(s) older than 3 days.`);
+          fetchClips();
+          setSelectedIds([]);
+        } catch (err) {
+          toast.error('Auto-clean failed: ' + err.message);
+        } finally {
+          setIsDeleting(false);
+          setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
   return (
@@ -314,6 +340,18 @@ export default function ClipLibraryPage() {
           }}
         />
       )}
+
+      {/* Confirmation Modal */}
+      <ConfirmModal
+        isOpen={confirmModalConfig.isOpen}
+        onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModalConfig.action}
+        title={confirmModalConfig.title}
+        description={confirmModalConfig.description}
+        confirmText={confirmModalConfig.confirmText}
+        variant={confirmModalConfig.variant}
+        loading={isDeleting}
+      />
     </div>
   );
 }

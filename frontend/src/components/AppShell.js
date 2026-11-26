@@ -7,18 +7,16 @@ import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
-import { Sparkles, Menu, X } from 'lucide-react';
+import { Sparkles, Menu, X, Play, Home, Crown, HelpCircle, User } from 'lucide-react';
 
-const PUBLIC_ROUTES = ['/', '/features', '/pricing', '/login', '/register', '/forgot-password'];
+const PUBLIC_ROUTES = ['/', '/features', '/docs'];
 
 function AppShellInner({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-
-  const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
 
   // Close sidebar and mobile nav on route change
   useEffect(() => {
@@ -26,143 +24,185 @@ function AppShellInner({ children }) {
     setIsMobileNavOpen(false);
   }, [pathname]);
 
+  // Clean redirects for legacy auth/pricing routes to seamless free experience
   useEffect(() => {
-    // Protected route check: if trying to access private dashboard and unauthenticated, redirect to /login
-    if (!loading && !isAuthenticated && !isPublicRoute) {
-      router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
+    if (pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/pricing' || pathname === '/billing') {
+      router.replace('/create');
     }
-    // If authenticated user visits login or register, redirect to /dashboard
-    if (!loading && isAuthenticated && (pathname === '/login' || pathname === '/register')) {
-      router.push('/dashboard');
-    }
-  }, [isAuthenticated, loading, pathname, isPublicRoute]);
+  }, [pathname, router]);
 
-  // Loading skeleton while initial auth is resolved
-  if (loading && !isPublicRoute) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#fff', fontSize: '18px', boxShadow: '0 4px 14px rgba(15, 23, 42, 0.2)' }}>
-            TM
-          </div>
-          <div style={{ color: '#475569', fontSize: '14px', fontWeight: 600 }}>Loading TM Cliper...</div>
-        </div>
-      </div>
-    );
-  }
-
-  // If on login/register/forgot-password, render clean focused auth container
-  if (pathname === '/login' || pathname === '/register' || pathname === '/forgot-password') {
-    return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
-        {children}
-      </div>
-    );
-  }
-
-  // If on public marketing pages (/features, /pricing) or landing page without dashboard
-  if (isPublicRoute) {
+  // If on public marketing pages (/ or /features or /docs when viewed standalone)
+  if (pathname === '/' || pathname === '/features') {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column' }}>
-        {/* Top Announcement Bar */}
-        <div style={{
-          background: '#0f172a',
-          color: '#ffffff',
-          fontSize: '12px',
-          fontWeight: 600,
-          padding: '8px 16px',
-          textAlign: 'center',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px',
-          letterSpacing: '0.2px'
-        }}>
-          <span>🚀 TM Cliper 4.0 is live: 100% Free Beta with Unlimited AI Clip Generation!</span>
-          <Link href="/features" style={{ color: '#38bdf8', textDecoration: 'underline', fontWeight: 700 }}>
-            Explore Features →
-          </Link>
-        </div>
-
         {/* Public SaaS Navigation Header */}
         <header style={{ 
-          height: '70px', 
-          borderBottom: '1.5px solid var(--border-color)', 
-          background: 'var(--header-bg)',
+          height: '74px', 
+          borderBottom: '1px solid rgba(124, 58, 237, 0.1)', 
+          background: '#ffffff',
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'space-between',
-          padding: '0 24px',
+          padding: '0 32px',
           position: 'sticky',
           top: 0,
-          zIndex: 100
+          zIndex: 100,
+          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)'
         }}>
+          {/* Brand Logo */}
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
             <div style={{ 
-              width: '36px', 
-              height: '36px', 
-              borderRadius: '10px', 
-              background: 'var(--text-primary)', 
-              color: 'var(--bg-primary)', 
-              fontWeight: 900, 
-              fontSize: '14px', 
+              width: '38px', 
+              height: '38px', 
+              borderRadius: '11px', 
+              background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', 
+              color: '#ffffff', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)'
+              boxShadow: '0 4px 12px rgba(124, 58, 237, 0.35)'
             }}>
-              TM
+              <Play size={18} fill="#ffffff" color="#ffffff" style={{ marginLeft: '2px' }} />
             </div>
-            <div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.4px' }}>
-                TM Cliper
-              </div>
+            <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px' }}>
+              TM <span style={{ color: '#7c3aed' }}>Cliper</span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ fontSize: '14px', fontWeight: pathname === '/' ? 700 : 500, color: pathname === '/' ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-              Home
+          {/* Desktop Navigation Links (Center Pills) */}
+          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Link href="/" style={{ 
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px', 
+              fontWeight: 700, 
+              color: pathname === '/' ? '#ffffff' : '#475569',
+              background: pathname === '/' ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : 'transparent',
+              padding: '7px 18px',
+              borderRadius: '9999px',
+              boxShadow: pathname === '/' ? '0 4px 12px rgba(124, 58, 237, 0.25)' : 'none',
+              transition: 'all 0.2s ease'
+            }}>
+              <span>🏠 Home</span>
             </Link>
-            <Link href="/features" style={{ fontSize: '14px', fontWeight: pathname === '/features' ? 700 : 500, color: pathname === '/features' ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-              Features
+            <Link href="/create" style={{ 
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px', 
+              fontWeight: 600, 
+              color: pathname === '/create' ? '#7c3aed' : '#475569',
+              background: pathname === '/create' ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
+              padding: '7px 16px',
+              borderRadius: '9999px',
+              transition: 'all 0.2s ease'
+            }}>
+              <span>⚡ Generate Clips</span>
             </Link>
-            <Link href="/pricing" style={{ fontSize: '14px', fontWeight: pathname === '/pricing' ? 700 : 500, color: pathname === '/pricing' ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-              Free Access
+            <Link href="/dashboard" style={{ 
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px', 
+              fontWeight: 600, 
+              color: pathname === '/dashboard' ? '#7c3aed' : '#475569',
+              background: pathname === '/dashboard' ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
+              padding: '7px 16px',
+              borderRadius: '9999px',
+              transition: 'all 0.2s ease'
+            }}>
+              <span>📊 Dashboard</span>
             </Link>
-            <Link href="/docs" style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-              User Guide
+            <Link href="/clip-library" style={{ 
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px', 
+              fontWeight: 600, 
+              color: pathname === '/clip-library' ? '#7c3aed' : '#475569',
+              background: pathname === '/clip-library' ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
+              padding: '7px 16px',
+              borderRadius: '9999px',
+              transition: 'all 0.2s ease'
+            }}>
+              <span>📁 My Clips</span>
+            </Link>
+            <Link href="/docs" style={{ 
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px', 
+              fontWeight: 600, 
+              color: pathname === '/docs' ? '#7c3aed' : '#475569',
+              background: pathname === '/docs' ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
+              padding: '7px 16px',
+              borderRadius: '9999px',
+              transition: 'all 0.2s ease'
+            }}>
+              <span>❓ Help</span>
             </Link>
           </nav>
 
+          {/* Right Action Button: 100% Free Access */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {isAuthenticated ? (
-              <Link href="/dashboard" className="btn btn-primary btn-sm" style={{ padding: '8px 18px', fontWeight: 700, borderRadius: '9999px' }}>
-                Open Dashboard ➔
-              </Link>
-            ) : (
-              <>
-                <Link href="/login" className="desktop-only" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', padding: '8px 12px' }}>
-                  Sign in
-                </Link>
-                <Link href="/register" className="btn btn-primary btn-sm" style={{ padding: '8px 18px', fontWeight: 700, borderRadius: '9999px' }}>
-                  Get Started Free
-                </Link>
-              </>
-            )}
+            <Link href="/create" style={{
+              padding: '9px 22px',
+              fontWeight: 700,
+              borderRadius: '9999px',
+              background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+              color: '#ffffff',
+              fontSize: '13.5px',
+              boxShadow: '0 4px 14px rgba(124, 58, 237, 0.3)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'transform 0.15s ease'
+            }}>
+              <Sparkles size={15} />
+              <span>Launch Studio Free ➔</span>
+            </Link>
 
             {/* Mobile Nav Hamburger */}
             <button 
               onClick={() => setIsMobileNavOpen(!isMobileNavOpen)} 
               className="mobile-menu-btn"
-              style={{ display: 'none', padding: '8px', color: 'var(--text-primary)', border: '1.5px solid var(--border-color)', borderRadius: '8px', background: 'var(--pill-bg)', cursor: 'pointer' }}
+              style={{ display: 'none', padding: '8px', color: '#0f172a', border: '1px solid rgba(124, 58, 237, 0.2)', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.05)', cursor: 'pointer' }}
               aria-label="Toggle Navigation"
             >
               {isMobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </header>
+
+        {/* Mobile Nav Drawer */}
+        {isMobileNavOpen && (
+          <div style={{
+            background: 'var(--bg-card)',
+            borderBottom: '1.5px solid var(--border-color)',
+            padding: '16px 24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            position: 'sticky',
+            top: '74px',
+            zIndex: 99,
+            boxShadow: 'var(--card-shadow)'
+          }}>
+            <Link href="/" onClick={() => setIsMobileNavOpen(false)} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', padding: '6px 0' }}>Home</Link>
+            <Link href="/create" onClick={() => setIsMobileNavOpen(false)} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', padding: '6px 0' }}>Generate Clips (Free)</Link>
+            <Link href="/dashboard" onClick={() => setIsMobileNavOpen(false)} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', padding: '6px 0' }}>Dashboard</Link>
+            <Link href="/clip-library" onClick={() => setIsMobileNavOpen(false)} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', padding: '6px 0' }}>My Clips</Link>
+            <Link href="/docs" onClick={() => setIsMobileNavOpen(false)} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', padding: '6px 0' }}>User Guide & Docs</Link>
+          </div>
+        )}
+
+        <main style={{ flex: 1 }}>
+          {children}
+        </main>
+      </div>
+    );
+  }
 
         {/* Mobile Nav Drawer */}
         {isMobileNavOpen && (

@@ -30,13 +30,18 @@ import {
   Cpu,
   RefreshCw,
   Eye,
-  FileText
+  FileText,
+  UploadCloud,
+  Download,
+  Infinity as InfinityIcon
 } from 'lucide-react';
 import YouTubeLogo from '@/components/YouTubeLogo';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 
 export default function LandingPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const [urlInput, setUrlInput] = useState('');
   const [activeModelTab, setActiveModelTab] = useState('clip');
@@ -45,19 +50,12 @@ export default function LandingPage() {
   const handleHeroSubmit = (e) => {
     e.preventDefault();
     if (!urlInput.trim()) return;
-    if (isAuthenticated) {
-      router.push(`/create?url=${encodeURIComponent(urlInput.trim())}`);
-    } else {
-      router.push(`/register?redirect=/create?url=${encodeURIComponent(urlInput.trim())}`);
-    }
+    router.push(`/create?url=${encodeURIComponent(urlInput.trim())}`);
   };
 
   const handleAutoEditClick = () => {
-    if (isAuthenticated) {
-      router.push('/create');
-    } else {
-      router.push('/register?redirect=/create');
-    }
+    router.push('/create');
+  };
   };
 
   const quickPrompts = [
@@ -92,349 +90,693 @@ export default function LandingPage() {
   ];
 
   return (
-    <div style={{ background: '#f8fafc', color: '#0f172a', display: 'flex', flexDirection: 'column', gap: '90px', paddingBottom: '90px' }}>
+    <div style={{ background: '#faf9ff', color: '#0f172a', display: 'flex', flexDirection: 'column', gap: '80px', paddingBottom: '90px' }}>
 
-      {/* 1. HERO SECTION */}
+      {/* 1. HERO SECTION (Anime/Gamer Creator + Viral Purple Theme) */}
       <section style={{
         position: 'relative',
-        padding: '60px 24px 30px',
+        padding: '50px 24px 20px',
+        maxWidth: '1240px',
+        margin: '0 auto',
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        gap: '24px',
-        maxWidth: '1100px',
-        margin: '0 auto',
-        width: '100%'
+        gap: '44px'
       }}>
-        {/* Top Product Pill Badge */}
+        {/* Ambient Purple Background Glows */}
         <div style={{
-          display: 'inline-flex',
+          position: 'absolute',
+          top: '-40px',
+          right: '5%',
+          width: '500px',
+          height: '500px',
+          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, rgba(124, 58, 237, 0.08) 50%, transparent 70%)',
+          filter: 'blur(60px)',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div style={{
+          position: 'absolute',
+          top: '60px',
+          left: '0%',
+          width: '380px',
+          height: '380px',
+          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 65%)',
+          filter: 'blur(50px)',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+
+        {/* Hero Top Grid: Left Copy & Form + Right Gamer Creator Art */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: '40px',
           alignItems: 'center',
-          gap: '8px',
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          padding: '6px 18px',
-          borderRadius: '9999px',
-          fontSize: '12px',
-          fontWeight: 700,
-          letterSpacing: '0.8px',
-          color: '#475569',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-          textTransform: 'uppercase'
+          position: 'relative',
+          zIndex: 1
         }}>
-          <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: '#ff0000' }}></span>
-          <span>#1 AI VIDEO EDITOR AND CLIPPING TOOL</span>
-        </div>
-
-        {/* Hero Title */}
-        <h1 style={{
-          fontSize: 'clamp(36px, 5.5vw, 64px)',
-          fontWeight: 900,
-          color: '#0f172a',
-          letterSpacing: '-1.8px',
-          lineHeight: '1.12',
-          maxWidth: '920px',
-          margin: 0
-        }}>
-          Turn any footage into{' '}
-          <span style={{
-            display: 'inline-block',
-            position: 'relative',
-            background: 'rgba(255, 255, 255, 0.95)',
-            border: '2px solid #cbd5e1',
-            borderRadius: '9999px',
-            padding: '2px 24px',
-            color: '#0f172a',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)',
-            whiteSpace: 'nowrap'
-          }}>
-            brand presence
-          </span>{' '}
-          10x faster
-        </h1>
-
-        {/* Hero Subtitle */}
-        <p style={{
-          fontSize: '18px',
-          color: '#475569',
-          maxWidth: '720px',
-          lineHeight: '1.6',
-          margin: 0,
-          fontWeight: 450
-        }}>
-          Paste a link or drop a raw take, and <strong>TM Cliper</strong> clips, edits, sizes and publishes them to all social platforms in one click.
-        </p>
-
-        {/* Rounded Input Capsule Box */}
-        <form
-          onSubmit={handleHeroSubmit}
-          style={{
-            width: '100%',
-            maxWidth: '760px',
-            background: '#ffffff',
-            border: '2px solid #e2e8f0',
-            borderRadius: '9999px',
-            padding: '7px 8px 7px 22px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            boxShadow: '0 12px 35px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03)',
-            marginTop: '10px'
-          }}
-        >
-          {/* Official YouTube Logo */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-            <YouTubeLogo size={24} />
-          </div>
-          <input
-            type="url"
-            placeholder="Drop a video link or upload a file (e.g. https://www.youtube.com/watch?v=...)"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            style={{
-              flex: 1,
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              color: '#0f172a',
-              fontSize: '15px',
-              padding: '10px 4px',
-              fontWeight: 500
-            }}
-          />
-          <button
-            type="submit"
-            style={{
-              padding: '12px 26px',
-              fontSize: '14px',
-              fontWeight: 700,
-              background: '#0f172a',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '9999px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              flexShrink: 0,
-              cursor: 'pointer',
-              transition: 'background 0.2s ease'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.background = '#1e293b'}
-            onMouseOut={(e) => e.currentTarget.style.background = '#0f172a'}
-          >
-            <span>Get free clips</span>
-          </button>
-          <span style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 600, padding: '0 4px' }}>or</span>
-          <button
-            type="button"
-            onClick={handleAutoEditClick}
-            style={{
-              padding: '11px 22px',
-              fontSize: '14px',
-              fontWeight: 600,
-              background: '#f1f5f9',
-              color: '#334155',
-              border: '1px solid #e2e8f0',
-              borderRadius: '9999px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              flexShrink: 0,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.background = '#e2e8f0'; e.currentTarget.style.color = '#0f172a'; }}
-            onMouseOut={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#334155'; }}
-          >
-            <span>Auto-edit</span>
-          </button>
-        </form>
-
-        {/* Supported Social Platform Pills */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', justifyContent: 'center', marginTop: '6px' }}>
-          <span>Ready for 1-click publishing:</span>
-          <span style={{ color: '#ff0000', fontWeight: 700 }}>• YouTube Shorts</span>
-          <span style={{ color: '#000000', fontWeight: 700 }}>• TikTok</span>
-          <span style={{ color: '#e1306c', fontWeight: 700 }}>• Instagram Reels</span>
-          <span style={{ color: '#0a66c2', fontWeight: 700 }}>• LinkedIn</span>
-        </div>
-
-        {/* Interactive Visual Transformation Frame */}
-        <div style={{
-          marginTop: '30px',
-          width: '100%',
-          maxWidth: '1040px',
-          background: '#ffffff',
-          borderRadius: '24px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.07)',
-          overflow: 'hidden'
-        }}>
-          {/* Mock Browser Header */}
+          {/* Left Column: Headline, Badge, Input & Pills */}
           <div style={{
-            height: '44px',
-            background: '#f8fafc',
-            borderBottom: '1px solid #e2e8f0',
             display: 'flex',
-            alignItems: 'center',
-            padding: '0 18px',
-            gap: '8px'
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            textAlign: 'left',
+            gap: '22px'
           }}>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></div>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></div>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e' }}></div>
-            <div style={{ marginLeft: '12px', fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-              TM Cliper Studio — Multi-Modal AI Engine (Universal Categorization)
-            </div>
-          </div>
-
-          {/* Transformation Stage Visual */}
-          <div style={{
-            padding: '36px 32px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '32px',
-            alignItems: 'center'
-          }}>
-            {/* Left: Original 16:9 Long Video */}
+            {/* Top Badge: AI Powered • Fast & Easy */}
             <div style={{
-              background: '#0f172a',
-              borderRadius: '16px',
-              padding: '16px',
-              color: '#fff',
-              position: 'relative',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.15)'
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: 'rgba(124, 58, 237, 0.09)',
+              border: '1px solid rgba(124, 58, 237, 0.25)',
+              padding: '6px 16px',
+              borderRadius: '9999px',
+              fontSize: '13px',
+              fontWeight: 700,
+              color: '#7c3aed',
+              boxShadow: '0 2px 10px rgba(124, 58, 237, 0.08)'
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>ORIGINAL FOOTAGE (16:9)</span>
-                <span style={{ background: 'rgba(255,255,255,0.1)', padding: '3px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: 600 }}>
-                  1:40:35 Long Video
-                </span>
-              </div>
+              <Zap size={14} fill="#7c3aed" color="#7c3aed" />
+              <span>AI Powered • Fast &amp; Easy</span>
+            </div>
 
-              {/* Video Mock Screen */}
-              <div style={{
-                height: '210px',
-                background: 'linear-gradient(135deg, #1e293b, #0f172a)',
-                borderRadius: '10px',
+            {/* Main Title */}
+            <h1 style={{
+              fontSize: 'clamp(36px, 4.4vw, 56px)',
+              fontWeight: 900,
+              color: '#0f172a',
+              letterSpacing: '-1.8px',
+              lineHeight: '1.14',
+              margin: 0
+            }}>
+              Turn Any YouTube Video Into{' '}
+              <span style={{
+                color: '#7c3aed',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                display: 'inline-block'
+              }}>
+                Viral Shorts.
+              </span>
+            </h1>
+
+            {/* Subtitle */}
+            <p style={{
+              fontSize: '16.5px',
+              color: '#475569',
+              lineHeight: '1.6',
+              margin: 0,
+              fontWeight: 500,
+              maxWidth: '560px'
+            }}>
+              Paste a video link. Let AI find the best moments. Create, download, and publish high-quality clips effortlessly.
+            </p>
+
+            {/* Rounded Input Capsule Box */}
+            <form
+              onSubmit={handleHeroSubmit}
+              style={{
+                width: '100%',
+                maxWidth: '580px',
+                background: '#ffffff',
+                border: '1.5px solid #e2e8f0',
+                borderRadius: '9999px',
+                padding: '6px 8px 6px 18px',
                 display: 'flex',
-                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '12px',
+                boxShadow: '0 12px 30px -5px rgba(124, 58, 237, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.03)',
+                marginTop: '4px'
+              }}
+            >
+              {/* Red YouTube Button Icon */}
+              <div style={{
+                width: '32px',
+                height: '22px',
+                background: '#ff0000',
+                borderRadius: '6px',
+                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                position: 'relative',
-                overflow: 'hidden'
+                flexShrink: 0,
+                boxShadow: '0 2px 6px rgba(255, 0, 0, 0.35)'
               }}>
-                {/* Simulated subject bounding box */}
-                <div style={{
-                  position: 'absolute',
-                  width: '100px',
-                  height: '140px',
-                  border: '2px dashed #38bdf8',
-                  borderRadius: '8px',
+                <Play size={12} fill="#ffffff" color="#ffffff" style={{ marginLeft: '1px' }} />
+              </div>
+              <input
+                type="url"
+                placeholder="Paste YouTube link here..."
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                style={{
+                  flex: 1,
+                  background: 'transparent',
+                  border: 'none',
+                  outline: 'none',
+                  color: '#0f172a',
+                  fontSize: '14.5px',
+                  fontWeight: 500,
+                  padding: '8px 0'
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  padding: '11px 24px',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  background: 'linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '9999px',
                   display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'center',
-                  padding: '4px'
+                  alignItems: 'center',
+                  gap: '6px',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 15px rgba(124, 58, 237, 0.35)',
+                  transition: 'transform 0.15s ease'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
+                onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+              >
+                <Sparkles size={15} />
+                <span>Generate Clips →</span>
+              </button>
+            </form>
+
+            {/* 4 Feature Pills in a row */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+              {[
+                { icon: <Zap size={13} color="#7c3aed" />, label: 'AI Auto-Clipping' },
+                { icon: <Scissors size={13} color="#7c3aed" />, label: 'Smart Highlights' },
+                { icon: <Film size={13} color="#7c3aed" />, label: 'HD Download' },
+                { icon: <Share2 size={13} color="#7c3aed" />, label: 'One-Click Share' },
+              ].map((pill, idx) => (
+                <div key={idx} style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 14px',
+                  borderRadius: '9999px',
+                  background: 'rgba(124, 58, 237, 0.08)',
+                  border: '1px solid rgba(124, 58, 237, 0.18)',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: '#6d28d9',
+                  boxShadow: '0 2px 5px rgba(124, 58, 237, 0.04)'
                 }}>
-                  <span style={{ background: '#38bdf8', color: '#0f172a', fontSize: '9px', fontWeight: 800, padding: '1px 5px', borderRadius: '3px' }}>
-                    ACTIVE SPEAKER
-                  </span>
+                  {pill.icon}
+                  <span>{pill.label}</span>
                 </div>
-
-                <Tv size={36} color="#64748b" style={{ marginBottom: '8px' }} />
-                <span style={{ fontSize: '13px', fontWeight: 600, color: '#cbd5e1' }}>Multi-Speaker Discussion / Stream</span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Detecting vocal peaks, visual action & laughs...</span>
-              </div>
-
-              {/* Scanned Timeline */}
-              <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#94a3b8' }}>
-                  <span>AI Highlight Scanner</span>
-                  <span style={{ color: '#38bdf8', fontWeight: 700 }}>6 Viral Moments Found</span>
-                </div>
-                <div style={{ height: '8px', background: '#334155', borderRadius: '9999px', position: 'relative', overflow: 'hidden' }}>
-                  <div style={{ position: 'absolute', left: '15%', width: '12%', height: '100%', background: '#22c55e', borderRadius: '9999px' }}></div>
-                  <div style={{ position: 'absolute', left: '38%', width: '15%', height: '100%', background: '#38bdf8', borderRadius: '9999px' }}></div>
-                  <div style={{ position: 'absolute', left: '62%', width: '10%', height: '100%', background: '#f59e0b', borderRadius: '9999px' }}></div>
-                  <div style={{ position: 'absolute', left: '80%', width: '14%', height: '100%', background: '#a855f7', borderRadius: '9999px' }}></div>
-                </div>
-              </div>
+              ))}
             </div>
+          </div>
 
-            {/* Right: Rendered 9:16 Vertical Short */}
+          {/* Right Column: Hero Gamer / Anime Creator Artwork */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            position: 'relative'
+          }}>
             <div style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: '480px',
+              borderRadius: '20px',
+              overflow: 'hidden',
+              boxShadow: '0 20px 40px -10px rgba(124, 58, 237, 0.25)',
+              border: '1px solid rgba(124, 58, 237, 0.15)'
+            }}>
+              <img
+                src="/images/hero-creator.png"
+                alt="TM Cliper Anime Gamer Creator"
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  display: 'block',
+                  objectFit: 'cover'
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 2. MAC-STYLE STUDIO MOCKUP WINDOW (Image 1 & 2 Centerpiece) */}
+        <div style={{
+          width: '100%',
+          background: 'linear-gradient(180deg, #130e26 0%, #0a0717 100%)',
+          borderRadius: '24px',
+          border: '1.5px solid rgba(168, 85, 247, 0.35)',
+          boxShadow: '0 30px 70px -15px rgba(124, 58, 237, 0.35), 0 0 50px rgba(124, 58, 237, 0.15)',
+          overflow: 'hidden',
+          marginTop: '10px',
+          position: 'relative',
+          zIndex: 1
+        }}>
+          {/* Mac Window Header Bar */}
+          <div style={{
+            height: '46px',
+            background: 'rgba(255, 255, 255, 0.03)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 20px',
+            gap: '8px'
+          }}>
+            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#eab308' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e' }} />
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px' }}>
+              <div style={{
+                width: '18px',
+                height: '18px',
+                borderRadius: '5px',
+                background: '#a855f7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Play size={10} fill="#ffffff" color="#ffffff" style={{ marginLeft: '1px' }} />
+              </div>
+              <span style={{ fontSize: '13px', color: '#e2e8f0', fontWeight: 600, letterSpacing: '0.2px' }}>
+                TM Cliper Studio <span style={{ color: '#94a3b8', margin: '0 4px' }}>|</span> Clip • Edit • Share
+              </span>
+            </div>
+          </div>
+
+          {/* Mac Studio Inside Layout: 3 Columns */}
+          <div style={{
+            padding: '24px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '20px',
+            alignItems: 'stretch'
+          }}>
+            {/* Left Box: Dashed Upload / Dropzone */}
+            <div style={{
+              border: '2px dashed rgba(168, 85, 247, 0.45)',
+              borderRadius: '16px',
+              background: 'rgba(168, 85, 247, 0.03)',
+              padding: '28px 20px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '16px'
+              justifyContent: 'center',
+              textAlign: 'center',
+              gap: '12px'
             }}>
+              {/* Cloud Upload Icon */}
               <div style={{
-                width: '240px',
-                height: '380px',
-                background: '#0f172a',
-                borderRadius: '28px',
-                border: '4px solid #0f172a',
-                boxShadow: '0 16px 36px rgba(0, 0, 0, 0.15)',
+                width: '56px',
+                height: '56px',
+                borderRadius: '16px',
+                background: 'rgba(168, 85, 247, 0.12)',
                 display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                padding: '16px 14px',
-                position: 'relative',
-                overflow: 'hidden'
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1px solid rgba(168, 85, 247, 0.25)',
+                boxShadow: '0 0 20px rgba(168, 85, 247, 0.25)'
               }}>
-                {/* Phone Top Speaker & Badges */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                  <span style={{ background: '#22c55e', color: '#ffffff', fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '9999px' }}>
-                    AI 98/100
-                  </span>
-                  <span style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff', fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px' }}>
-                    9:16 Auto-Crop
-                  </span>
+                <UploadCloud size={28} color="#c084fc" />
+              </div>
+
+              <div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.2px' }}>
+                  Drop a YouTube link or upload a video
+                </div>
+                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                  Supports YouTube videos &amp; links
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '80%', margin: '4px 0' }}>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.1)' }} />
+                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>or</span>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.1)' }} />
+              </div>
+
+              {/* Paste YouTube Link Button */}
+              <button
+                type="button"
+                onClick={() => router.push('/create')}
+                style={{
+                  background: '#0d0a1a',
+                  border: '1.5px solid rgba(168, 85, 247, 0.4)',
+                  borderRadius: '9999px',
+                  padding: '8px 20px',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.borderColor = '#c084fc';
+                  e.currentTarget.style.boxShadow = '0 0 15px rgba(168, 85, 247, 0.4)';
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.4)';
+                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.4)';
+                }}
+              >
+                <div style={{
+                  width: '20px',
+                  height: '14px',
+                  background: '#ff0000',
+                  borderRadius: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Play size={8} fill="#ffffff" color="#ffffff" style={{ marginLeft: '1px' }} />
+                </div>
+                <span>Paste YouTube Link</span>
+              </button>
+            </div>
+
+            {/* Center Box: GTA 5 Video Player Preview */}
+            <div style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid rgba(255, 255, 255, 0.07)',
+              borderRadius: '16px',
+              padding: '12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}>
+              {/* Video Thumbnail Viewport */}
+              <div style={{
+                position: 'relative',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                background: '#000000',
+                aspectRatio: '16 / 9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)'
+              }}>
+                <img
+                  src="/images/gta5-thumb.png"
+                  alt="GTA 5 Video Preview"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover'
+                  }}
+                />
+
+                {/* Duration Badge */}
+                <div style={{
+                  position: 'absolute',
+                  top: '10px',
+                  right: '10px',
+                  background: 'rgba(0, 0, 0, 0.75)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  borderRadius: '9999px',
+                  padding: '2px 8px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: '#ffffff'
+                }}>
+                  0:45
                 </div>
 
-                {/* Simulated Center Content */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', zIndex: 2 }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}>
-                    <Play size={20} fill="#0f172a" color="#0f172a" style={{ marginLeft: '3px' }} />
-                  </div>
+                {/* Glowing Center Play Button */}
+                <div
+                  onClick={() => router.push('/create')}
+                  style={{
+                    position: 'absolute',
+                    width: '54px',
+                    height: '54px',
+                    borderRadius: '50%',
+                    background: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 0 25px rgba(255, 255, 255, 0.6), 0 0 40px rgba(168, 85, 247, 0.4)',
+                    transition: 'transform 0.15s ease'
+                  }}
+                  onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
+                  onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                >
+                  <Play size={22} fill="#0f172a" color="#0f172a" style={{ marginLeft: '3px' }} />
+                </div>
 
-                  {/* Dynamic Animated Subtitle Mockup */}
-                  <div style={{
-                    background: 'rgba(0, 0, 0, 0.85)',
-                    border: '2px solid #38bdf8',
-                    borderRadius: '8px',
-                    padding: '8px 12px',
-                    textAlign: 'center',
-                    boxShadow: '0 4px 14px rgba(56, 189, 248, 0.3)'
-                  }}>
-                    <div style={{ fontSize: '13px', fontWeight: 900, color: '#facc15', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                      "THIS CHANGED EVERYTHING!"
-                    </div>
-                    <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-                      Karaoke auto-captions synchronized
-                    </div>
+                {/* Bottom Video Controls Overlay */}
+                <div style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  background: 'linear-gradient(transparent, rgba(0, 0, 0, 0.85))',
+                  padding: '8px 12px 6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px'
+                }}>
+                  <Play size={13} fill="#ffffff" color="#ffffff" style={{ cursor: 'pointer' }} />
+                  {/* Purple Progress Timeline */}
+                  <div style={{ flex: 1, height: '4px', background: 'rgba(255, 255, 255, 0.2)', borderRadius: '9999px', position: 'relative' }}>
+                    <div style={{ width: '38%', height: '100%', background: '#a855f7', borderRadius: '9999px', boxShadow: '0 0 8px #c084fc' }} />
+                  </div>
+                  <Volume2 size={13} color="#ffffff" style={{ cursor: 'pointer' }} />
+                  <Maximize2 size={13} color="#ffffff" style={{ cursor: 'pointer' }} />
+                </div>
+              </div>
+
+              {/* Player Metadata & Action Buttons Row */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '2px 4px',
+                flexWrap: 'wrap',
+                gap: '8px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.2px' }}>
+                    🔥 GTA 5 - Epic Moments!
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#a855f7', fontWeight: 600, marginTop: '2px' }}>
+                    + Short Clip • 45s
                   </div>
                 </div>
 
-                {/* Phone Bottom Meta */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                  <div style={{ fontSize: '11px', color: '#ffffff', fontWeight: 700 }}>
-                    Clip 01 • Peak Moment
+                {/* Actions: Download & Share */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/create')}
+                    style={{
+                      background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '7px 15px',
+                      color: '#ffffff',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(124, 58, 237, 0.35)'
+                    }}
+                  >
+                    <Download size={13} />
+                    <span>Download</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && navigator.clipboard) {
+                        navigator.clipboard.writeText(window.location.href);
+                        toast.success('Link copied to clipboard!');
+                      }
+                    }}
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                      borderRadius: '8px',
+                      padding: '7px 13px',
+                      color: '#ffffff',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Share2 size={13} />
+                    <span>Share</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Box: 4 Feature Stack Cards + Cursive Slogan */}
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '8px'
+            }}>
+              {/* Card 1: AI-Powered Smart Clipping */}
+              <div style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(168, 85, 247, 0.22)',
+                borderRadius: '12px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Zap size={16} color="#c084fc" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
+                    AI-Powered
                   </div>
-                  <div style={{ fontSize: '10px', color: '#38bdf8', fontWeight: 600 }}>
-                    1080x1920 HD
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Smart Clipping
                   </div>
                 </div>
               </div>
 
-              <div style={{ textAlign: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-                  Auto-Cut • Smart 9:16 Reframe • Animated Subtitles
-                </span>
-                <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0' }}>
-                  Guaranteed at least 6 distinct highlight clips ready for direct download.
-                </p>
+              {/* Card 2: High Quality Downloads (with HD badge) */}
+              <div style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(168, 85, 247, 0.22)',
+                borderRadius: '12px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  fontSize: '11px',
+                  fontWeight: 900,
+                  color: '#c084fc'
+                }}>
+                  HD
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
+                    High Quality
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Downloads
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 3: One-Click Sharing */}
+              <div style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(168, 85, 247, 0.22)',
+                borderRadius: '12px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <ArrowRight size={16} color="#c084fc" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
+                    One-Click
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Sharing
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 4: Unlimited Clips */}
+              <div style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(168, 85, 247, 0.22)',
+                borderRadius: '12px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <InfinityIcon size={16} color="#c084fc" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
+                    Unlimited
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Clips
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Cursive Slogan */}
+              <div style={{
+                textAlign: 'center',
+                fontFamily: "'Segoe Script', 'Brush Script MT', 'Caveat', cursive, sans-serif",
+                fontSize: '25px',
+                fontWeight: 700,
+                color: '#c084fc',
+                letterSpacing: '0.8px',
+                padding: '6px 0',
+                textShadow: '0 0 15px rgba(168, 85, 247, 0.5)'
+              }}>
+                Create. Clip. Grow.
               </div>
             </div>
           </div>
@@ -982,11 +1324,11 @@ export default function LandingPage() {
             Ready to turn one video into a month of viral content?
           </h2>
           <p style={{ fontSize: '16px', color: '#94a3b8', maxWidth: '580px', margin: '0 auto 28px', lineHeight: '1.6' }}>
-            Try TM Cliper free. No credit card required. Ingest your first video and preview 6+ AI-crafted viral clips in seconds.
+            Try TM Cliper free. No sign-up, no credit card. Ingest your video and preview 6+ AI-crafted viral clips in seconds.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
             <Link
-              href="/register"
+              href="/create"
               style={{
                 background: '#ffffff',
                 color: '#0f172a',
@@ -1001,10 +1343,10 @@ export default function LandingPage() {
               }}
             >
               <Sparkles size={16} />
-              <span>Get started free (60 min included)</span>
+              <span>Launch AI Clipper (100% Free)</span>
             </Link>
             <Link
-              href="/pricing"
+              href="/docs"
               style={{
                 background: 'rgba(255, 255, 255, 0.1)',
                 color: '#ffffff',
@@ -1015,7 +1357,7 @@ export default function LandingPage() {
                 fontSize: '15px'
               }}
             >
-              View pricing plans
+              Explore User Guide
             </Link>
           </div>
         </div>
@@ -1078,7 +1420,7 @@ export default function LandingPage() {
               <li><Link href="/features">For Gaming Creators</Link></li>
               <li><Link href="/features">For Media Agencies</Link></li>
               <li><Link href="/features">For Educators & Tech</Link></li>
-              <li><Link href="/pricing">Enterprise SaaS</Link></li>
+              <li><Link href="/create">100% Free Forever</Link></li>
             </ul>
           </div>
 
@@ -1089,7 +1431,7 @@ export default function LandingPage() {
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#64748b' }}>
               <li><Link href="/docs">User Documentation</Link></li>
-              <li><Link href="/pricing">Pricing Plans</Link></li>
+              <li><Link href="/features">Features Overview</Link></li>
               <li><Link href="/terms">Terms of Service</Link></li>
               <li><Link href="/privacy">Privacy Policy</Link></li>
               <li><Link href="/integrations/youtube">YouTube API Disclosure</Link></li>
