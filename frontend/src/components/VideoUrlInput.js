@@ -1,13 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Play, Search, UploadCloud, Sparkles, Sliders, Film, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Play, Search, Sparkles, Sliders, Film, CheckCircle2, RefreshCw } from 'lucide-react';
 
 export default function VideoUrlInput({
   url,
   onChangeUrl,
   onFetch,
-  onSelectUploadMode,
   loading = false,
   error = '',
 }) {
@@ -99,18 +98,6 @@ export default function VideoUrlInput({
           {error}
         </div>
       )}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button
-          type="button"
-          onClick={onSelectUploadMode}
-          className="btn btn-secondary"
-          style={{ height: '38px', fontWeight: 600 }}
-        >
-          <UploadCloud size={15} />
-          <span>Upload Video Instead</span>
-        </button>
-      </div>
 
       <div className="capability-strip">
         <div className="cap-item">

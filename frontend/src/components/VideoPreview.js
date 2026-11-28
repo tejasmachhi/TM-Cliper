@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, Clock, CheckCircle2, AlertTriangle, UploadCloud, User } from 'lucide-react';
+import { Eye, Clock, CheckCircle2, AlertTriangle, User } from 'lucide-react';
 import { formatDuration, formatCount } from '@/utils/format';
 
 export default function VideoPreview({
@@ -8,7 +8,6 @@ export default function VideoPreview({
   sourceType,
   uploadedProject,
   onChangeSource,
-  onShowUploadFallback,
 }) {
   if (sourceType === 'upload' && uploadedProject) {
     return (
@@ -137,14 +136,6 @@ export default function VideoPreview({
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                 {metadata.availability_reason}
               </div>
-              {onShowUploadFallback && (
-                <div>
-                  <button type="button" onClick={onShowUploadFallback} className="btn btn-secondary btn-sm">
-                    <UploadCloud size={14} />
-                    <span>Upload Original Video File</span>
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </div>

@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, RefreshCw, AlertCircle, FileArchive, ShieldCheck, Check, CheckCircle2 } from 'lucide-react';
 import VideoUrlInput from '@/components/VideoUrlInput';
-import VideoUploader from '@/components/VideoUploader';
 import VideoPreview from '@/components/VideoPreview';
 import CreationModeSelector from '@/components/CreationModeSelector';
 import VideoSettings from '@/components/VideoSettings';
@@ -22,7 +21,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const { toast } = useToast();
 
   const [step, setStep] = useState(1); // 1: Source, 2: Configure & Customize, 3: Processing, 4: Review & Export
-  const [sourceInputMode, setSourceInputMode] = useState('url'); // 'url' | 'upload'
   const [youtubeUrl, setYoutubeUrl] = useState(initialUrl);
   const [fetchingMeta, setFetchingMeta] = useState(false);
   const [metaError, setMetaError] = useState('');
@@ -161,19 +159,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     }
   };
 
-  const handleVideoUploaded = (res) => {
-    setUploadedProject({
-      ...res,
-      source_url: api.getMediaUrl(res.source_url),
-    });
-    setYoutubeMeta(null);
-    setCurrentProjectId(res.project_id);
-    const dur = Math.max(10, Number(res.video_duration) || 60);
-    setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
-    setStep(2);
-    toast.success('Video uploaded and ready.');
-  };
-
   const handleStartProcessing = async () => {
     if (!uploadedProject && !confirmedRights) {
       toast.warning('Please confirm you have authorization to process this video.');
@@ -270,7 +255,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     setCurrentProjectId(null);
     setGeneratedClips([]);
     setJobError('');
-    setSourceInputMode('url');
   };
 
   const activeDuration = uploadedProject?.video_duration || youtubeMeta?.duration || 120;
@@ -300,25 +284,15 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
         </div>
       )}
 
-      {/* STEP 1: YouTube Link First or Upload Video */}
+      {/* STEP 1: YouTube Link First */}
       {step === 1 && (
-        <>
-          {sourceInputMode === 'url' ? (
-            <VideoUrlInput
-              url={youtubeUrl}
-              onChangeUrl={setYoutubeUrl}
-              onFetch={handleFetchYoutube}
-              onSelectUploadMode={() => setSourceInputMode('upload')}
-              loading={fetchingMeta}
-              error={metaError}
-            />
-          ) : (
-            <VideoUploader
-              onUploaded={handleVideoUploaded}
-              onCancel={() => setSourceInputMode('url')}
-            />
-          )}
-        </>
+        <VideoUrlInput
+          url={youtubeUrl}
+          onChangeUrl={setYoutubeUrl}
+          onFetch={handleFetchYoutube}
+          loading={fetchingMeta}
+          error={metaError}
+        />
       )}
 
       {/* STEP 2: Preview Source + Choose Mode + Settings + Customization */}
@@ -329,12 +303,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             sourceType={uploadedProject ? 'upload' : 'youtube'}
             uploadedProject={uploadedProject}
             onChangeSource={resetWorkspace}
-            onShowUploadFallback={() => setSourceInputMode('upload')}
           />
-
-          {sourceInputMode === 'upload' && !uploadedProject && (
-            <VideoUploader compact onUploaded={handleVideoUploaded} />
-          )}
 
           {jobError && (
             <div
