@@ -39,8 +39,8 @@ textarea {
   font-family: inherit;
   color: var(--text-primary);
   background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px !important;
   padding: 8px 12px;
   font-size: 13.5px;
   outline: none !important;
@@ -50,9 +50,31 @@ textarea {
   &:hover,
   &:active {
     outline: none !important;
-    border-color: var(--border-color);
+    border-color: #7c3aed !important;
     box-shadow: none !important;
   }
+}
+
+// Universal Max 6px Border Radius & No % Radius on buttons/cards
+button,
+.btn,
+.card,
+.clip-card,
+.badge,
+.pill,
+.modal-content,
+input,
+select,
+textarea,
+header,
+nav,
+aside,
+section,
+.custom-ui-checkbox,
+.batch-actions-bar,
+.select-all-btn,
+.nav-item {
+  border-radius: 6px !important;
 }
 
 // Custom Scrollbar
@@ -74,16 +96,16 @@ textarea {
   background: rgba(150, 150, 150, 0.45);
 }
 
-// Solid Clean Cards — Standardized Design System
+// Solid Clean Cards with Crisp Visible 1.5px Borders
 .card {
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-lg;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px !important;
   box-shadow: var(--card-shadow);
 
   .card-header {
     padding: 16px 20px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1.5px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -102,62 +124,64 @@ textarea {
   }
 }
 
-// Global Badges (Standardized: Small elements 6px)
+// Global Badges with Crisp High-Contrast 1.5px Borders
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: $radius-sm;
+  padding: 4px 10px;
+  border-radius: 6px !important;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  border-width: 1.5px !important;
+  border-style: solid !important;
 
   &.cyan {
     background: rgba(0, 229, 255, 0.12);
     color: #00bcd4;
-    border: 1px solid rgba(0, 188, 212, 0.3);
+    border-color: #00bcd4 !important;
   }
 
   &.purple {
-    background: rgba(157, 78, 221, 0.12);
-    color: #9d4edd;
-    border: 1px solid rgba(157, 78, 221, 0.3);
+    background: rgba(124, 58, 237, 0.14);
+    color: #6d28d9;
+    border-color: #7c3aed !important;
   }
 
   &.green {
-    background: rgba(34, 197, 94, 0.12);
-    color: #16a34a;
-    border: 1px solid rgba(22, 163, 74, 0.3);
+    background: rgba(34, 197, 94, 0.14);
+    color: #15803d;
+    border-color: #22c55e !important;
   }
 
   &.amber {
-    background: rgba(245, 158, 11, 0.12);
-    color: #d97706;
-    border: 1px solid rgba(217, 119, 6, 0.3);
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: #f59e0b !important;
   }
 
   &.red {
-    background: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.14);
+    color: #b91c1c;
+    border-color: #ef4444 !important;
   }
 }
 
-// Buttons (Standardized: Inputs and buttons 8px)
+// Buttons (Max 6px radius, no % radius)
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: $radius-md;
+  padding: 8px 18px;
+  border-radius: 6px !important;
   font-weight: 600;
   font-size: 13px;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition: all 0.15s ease;
   cursor: pointer;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
 
   &.btn-primary {
     background: #0f172a;
@@ -190,11 +214,12 @@ textarea {
 
   &.btn-secondary {
     background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    border: 1.5px solid var(--border-color) !important;
     color: var(--text-primary);
 
     &:hover {
       background: var(--bg-card-hover);
+      border-color: #7c3aed !important;
     }
   }
 

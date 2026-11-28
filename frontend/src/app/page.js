@@ -56,7 +56,6 @@ export default function LandingPage() {
   const handleAutoEditClick = () => {
     router.push('/create');
   };
-  };
 
   const quickPrompts = [
     'Moment most likely to go viral on social media',
@@ -149,14 +148,14 @@ export default function LandingPage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              background: 'rgba(124, 58, 237, 0.09)',
-              border: '1px solid rgba(124, 58, 237, 0.25)',
-              padding: '6px 16px',
-              borderRadius: '9999px',
+              background: 'rgba(124, 58, 237, 0.12)',
+              border: '1.5px solid #7c3aed',
+              padding: '6px 14px',
+              borderRadius: '6px',
               fontSize: '13px',
               fontWeight: 700,
-              color: '#7c3aed',
-              boxShadow: '0 2px 10px rgba(124, 58, 237, 0.08)'
+              color: '#6d28d9',
+              boxShadow: '0 2px 8px rgba(124, 58, 237, 0.12)'
             }}>
               <Zap size={14} fill="#7c3aed" color="#7c3aed" />
               <span>AI Powered • Fast &amp; Easy</span>
@@ -195,20 +194,20 @@ export default function LandingPage() {
               Paste a video link. Let AI find the best moments. Create, download, and publish high-quality clips effortlessly.
             </p>
 
-            {/* Rounded Input Capsule Box */}
+            {/* Input Capsule Box */}
             <form
               onSubmit={handleHeroSubmit}
               style={{
                 width: '100%',
                 maxWidth: '580px',
                 background: '#ffffff',
-                border: '1.5px solid #e2e8f0',
-                borderRadius: '9999px',
-                padding: '6px 8px 6px 18px',
+                border: '1.5px solid #7c3aed',
+                borderRadius: '6px',
+                padding: '6px 8px 6px 14px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
-                boxShadow: '0 12px 30px -5px rgba(124, 58, 237, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.03)',
+                boxShadow: '0 12px 30px -5px rgba(124, 58, 237, 0.15)',
                 marginTop: '4px'
               }}
             >
@@ -217,7 +216,7 @@ export default function LandingPage() {
                 width: '32px',
                 height: '22px',
                 background: '#ff0000',
-                borderRadius: '6px',
+                borderRadius: '4px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -245,13 +244,13 @@ export default function LandingPage() {
               <button
                 type="submit"
                 style={{
-                  padding: '11px 24px',
+                  padding: '11px 22px',
                   fontSize: '13.5px',
                   fontWeight: 700,
                   background: 'linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)',
                   color: '#ffffff',
                   border: 'none',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -281,9 +280,9 @@ export default function LandingPage() {
                   alignItems: 'center',
                   gap: '6px',
                   padding: '6px 14px',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   background: 'rgba(124, 58, 237, 0.08)',
-                  border: '1px solid rgba(124, 58, 237, 0.18)',
+                  border: '1.5px solid rgba(124, 58, 237, 0.45)',
                   fontSize: '12.5px',
                   fontWeight: 600,
                   color: '#6d28d9',
@@ -307,10 +306,10 @@ export default function LandingPage() {
               position: 'relative',
               width: '100%',
               maxWidth: '480px',
-              borderRadius: '20px',
+              borderRadius: '6px',
               overflow: 'hidden',
               boxShadow: '0 20px 40px -10px rgba(124, 58, 237, 0.25)',
-              border: '1px solid rgba(124, 58, 237, 0.15)'
+              border: '1.5px solid #7c3aed'
             }}>
               <img
                 src="/images/hero-creator.png"
@@ -330,8 +329,8 @@ export default function LandingPage() {
         <div style={{
           width: '100%',
           background: 'linear-gradient(180deg, #130e26 0%, #0a0717 100%)',
-          borderRadius: '24px',
-          border: '1.5px solid rgba(168, 85, 247, 0.35)',
+          borderRadius: '6px',
+          border: '1.5px solid #a855f7',
           boxShadow: '0 30px 70px -15px rgba(124, 58, 237, 0.35), 0 0 50px rgba(124, 58, 237, 0.15)',
           overflow: 'hidden',
           marginTop: '10px',
@@ -342,21 +341,21 @@ export default function LandingPage() {
           <div style={{
             height: '46px',
             background: 'rgba(255, 255, 255, 0.03)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            borderBottom: '1.5px solid rgba(255, 255, 255, 0.12)',
             display: 'flex',
             alignItems: 'center',
             padding: '0 20px',
             gap: '8px'
           }}>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }} />
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#eab308' }} />
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#ef4444' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#eab308' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#22c55e' }} />
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px' }}>
               <div style={{
                 width: '18px',
                 height: '18px',
-                borderRadius: '5px',
+                borderRadius: '4px',
                 background: '#a855f7',
                 display: 'flex',
                 alignItems: 'center',
@@ -380,8 +379,8 @@ export default function LandingPage() {
           }}>
             {/* Left Box: Dashed Upload / Dropzone */}
             <div style={{
-              border: '2px dashed rgba(168, 85, 247, 0.45)',
-              borderRadius: '16px',
+              border: '1.5px dashed #a855f7',
+              borderRadius: '6px',
               background: 'rgba(168, 85, 247, 0.03)',
               padding: '28px 20px',
               display: 'flex',
@@ -395,12 +394,12 @@ export default function LandingPage() {
               <div style={{
                 width: '56px',
                 height: '56px',
-                borderRadius: '16px',
+                borderRadius: '6px',
                 background: 'rgba(168, 85, 247, 0.12)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: '1px solid rgba(168, 85, 247, 0.25)',
+                border: '1.5px solid #a855f7',
                 boxShadow: '0 0 20px rgba(168, 85, 247, 0.25)'
               }}>
                 <UploadCloud size={28} color="#c084fc" />
@@ -427,8 +426,8 @@ export default function LandingPage() {
                 onClick={() => router.push('/create')}
                 style={{
                   background: '#0d0a1a',
-                  border: '1.5px solid rgba(168, 85, 247, 0.4)',
-                  borderRadius: '9999px',
+                  border: '1.5px solid #a855f7',
+                  borderRadius: '6px',
                   padding: '8px 20px',
                   color: '#ffffff',
                   fontSize: '13px',
@@ -445,7 +444,7 @@ export default function LandingPage() {
                   e.currentTarget.style.boxShadow = '0 0 15px rgba(168, 85, 247, 0.4)';
                 }}
                 onMouseOut={(e) => {
-                  e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.4)';
+                  e.currentTarget.style.borderColor = '#a855f7';
                   e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.4)';
                 }}
               >
@@ -467,8 +466,8 @@ export default function LandingPage() {
             {/* Center Box: GTA 5 Video Player Preview */}
             <div style={{
               background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.07)',
-              borderRadius: '16px',
+              border: '1.5px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '6px',
               padding: '12px',
               display: 'flex',
               flexDirection: 'column',
@@ -477,7 +476,7 @@ export default function LandingPage() {
               {/* Video Thumbnail Viewport */}
               <div style={{
                 position: 'relative',
-                borderRadius: '12px',
+                borderRadius: '6px',
                 overflow: 'hidden',
                 background: '#000000',
                 aspectRatio: '16 / 9',
@@ -503,7 +502,7 @@ export default function LandingPage() {
                   right: '10px',
                   background: 'rgba(0, 0, 0, 0.75)',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
-                  borderRadius: '9999px',
+                  borderRadius: '4px',
                   padding: '2px 8px',
                   fontSize: '11px',
                   fontWeight: 700,
@@ -519,7 +518,7 @@ export default function LandingPage() {
                     position: 'absolute',
                     width: '54px',
                     height: '54px',
-                    borderRadius: '50%',
+                    borderRadius: '6px',
                     background: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
@@ -548,8 +547,8 @@ export default function LandingPage() {
                 }}>
                   <Play size={13} fill="#ffffff" color="#ffffff" style={{ cursor: 'pointer' }} />
                   {/* Purple Progress Timeline */}
-                  <div style={{ flex: 1, height: '4px', background: 'rgba(255, 255, 255, 0.2)', borderRadius: '9999px', position: 'relative' }}>
-                    <div style={{ width: '38%', height: '100%', background: '#a855f7', borderRadius: '9999px', boxShadow: '0 0 8px #c084fc' }} />
+                  <div style={{ flex: 1, height: '4px', background: 'rgba(255, 255, 255, 0.2)', borderRadius: '4px', position: 'relative' }}>
+                    <div style={{ width: '38%', height: '100%', background: '#a855f7', borderRadius: '4px', boxShadow: '0 0 8px #c084fc' }} />
                   </div>
                   <Volume2 size={13} color="#ffffff" style={{ cursor: 'pointer' }} />
                   <Maximize2 size={13} color="#ffffff" style={{ cursor: 'pointer' }} />
@@ -582,7 +581,7 @@ export default function LandingPage() {
                     style={{
                       background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
                       border: 'none',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       padding: '7px 15px',
                       color: '#ffffff',
                       fontSize: '12.5px',
@@ -608,8 +607,8 @@ export default function LandingPage() {
                     }}
                     style={{
                       background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      borderRadius: '8px',
+                      border: '1.5px solid rgba(255, 255, 255, 0.25)',
+                      borderRadius: '6px',
                       padding: '7px 13px',
                       color: '#ffffff',
                       fontSize: '12.5px',
@@ -637,8 +636,8 @@ export default function LandingPage() {
               {/* Card 1: AI-Powered Smart Clipping */}
               <div style={{
                 background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(168, 85, 247, 0.22)',
-                borderRadius: '12px',
+                border: '1.5px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '6px',
                 padding: '10px 14px',
                 display: 'flex',
                 alignItems: 'center',
@@ -647,7 +646,7 @@ export default function LandingPage() {
                 <div style={{
                   width: '32px',
                   height: '32px',
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   background: 'rgba(168, 85, 247, 0.15)',
                   display: 'flex',
                   alignItems: 'center',
@@ -669,8 +668,8 @@ export default function LandingPage() {
               {/* Card 2: High Quality Downloads (with HD badge) */}
               <div style={{
                 background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(168, 85, 247, 0.22)',
-                borderRadius: '12px',
+                border: '1.5px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '6px',
                 padding: '10px 14px',
                 display: 'flex',
                 alignItems: 'center',
@@ -679,7 +678,7 @@ export default function LandingPage() {
                 <div style={{
                   width: '32px',
                   height: '32px',
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   background: 'rgba(168, 85, 247, 0.15)',
                   display: 'flex',
                   alignItems: 'center',
@@ -704,8 +703,8 @@ export default function LandingPage() {
               {/* Card 3: One-Click Sharing */}
               <div style={{
                 background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(168, 85, 247, 0.22)',
-                borderRadius: '12px',
+                border: '1.5px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '6px',
                 padding: '10px 14px',
                 display: 'flex',
                 alignItems: 'center',
@@ -714,7 +713,7 @@ export default function LandingPage() {
                 <div style={{
                   width: '32px',
                   height: '32px',
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   background: 'rgba(168, 85, 247, 0.15)',
                   display: 'flex',
                   alignItems: 'center',
@@ -736,8 +735,8 @@ export default function LandingPage() {
               {/* Card 4: Unlimited Clips */}
               <div style={{
                 background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(168, 85, 247, 0.22)',
-                borderRadius: '12px',
+                border: '1.5px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '6px',
                 padding: '10px 14px',
                 display: 'flex',
                 alignItems: 'center',
@@ -746,7 +745,7 @@ export default function LandingPage() {
                 <div style={{
                   width: '32px',
                   height: '32px',
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   background: 'rgba(168, 85, 247, 0.15)',
                   display: 'flex',
                   alignItems: 'center',
@@ -792,12 +791,12 @@ export default function LandingPage() {
               key={idx}
               style={{
                 padding: '8px 18px',
-                borderRadius: '9999px',
+                borderRadius: '6px',
                 fontSize: '13px',
                 fontWeight: 600,
                 background: pill.active ? '#0f172a' : '#ffffff',
                 color: pill.active ? '#ffffff' : '#475569',
-                border: pill.active ? '1px solid #0f172a' : '1px solid #e2e8f0',
+                border: pill.active ? '1px solid #0f172a' : '1.5px solid #94a3b8',
                 boxShadow: pill.active ? '0 4px 12px rgba(15, 23, 42, 0.15)' : '0 2px 5px rgba(0,0,0,0.03)',
                 cursor: 'pointer'
               }}
@@ -829,7 +828,7 @@ export default function LandingPage() {
               key={idx}
               style={{
                 background: '#ffffff',
-                borderRadius: '16px',
+                borderRadius: '6px',
                 border: '2px solid var(--border-color)',
                 padding: '16px 10px',
                 display: 'flex',
@@ -842,7 +841,7 @@ export default function LandingPage() {
               <div style={{
                 width: '44px',
                 height: '44px',
-                borderRadius: '50%',
+                borderRadius: '6px',
                 background: c.bg,
                 color: c.color,
                 display: 'flex',
@@ -856,7 +855,7 @@ export default function LandingPage() {
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
                 {c.name}
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#ff0000', background: 'rgba(255,0,0,0.06)', padding: '2px 8px', borderRadius: '9999px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#ff0000', background: 'rgba(255,0,0,0.06)', padding: '2px 8px', borderRadius: '6px' }}>
                 {c.subs}
               </div>
             </div>
@@ -872,8 +871,8 @@ export default function LandingPage() {
           flexWrap: 'wrap',
           opacity: 0.75,
           padding: '16px 0',
-          borderTop: '1px solid #e2e8f0',
-          borderBottom: '1px solid #e2e8f0'
+          borderTop: '1.5px solid #94a3b8',
+          borderBottom: '1.5px solid #94a3b8'
         }}>
           {brandLogos.map((brand, bIdx) => (
             <span key={bIdx} style={{ fontSize: '13px', fontWeight: 800, color: '#64748b', letterSpacing: '0.5px' }}>
@@ -891,9 +890,9 @@ export default function LandingPage() {
             alignItems: 'center',
             gap: '6px',
             background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            border: '1.5px solid #94a3b8',
             padding: '4px 14px',
-            borderRadius: '9999px',
+            borderRadius: '6px',
             fontSize: '11px',
             fontWeight: 700,
             letterSpacing: '0.8px',
@@ -918,8 +917,8 @@ export default function LandingPage() {
           {/* Card 1: ClipAnything */}
           <div style={{
             background: '#ffffff',
-            borderRadius: '24px',
-            border: '2px solid #e2e8f0',
+            borderRadius: '6px',
+            border: '1.5px solid #94a3b8',
             padding: '32px',
             display: 'flex',
             flexDirection: 'column',
@@ -929,10 +928,10 @@ export default function LandingPage() {
             {/* Visual Demo Frame */}
             <div style={{
               background: '#f1f5f9',
-              borderRadius: '16px',
+              borderRadius: '6px',
               padding: '20px',
               marginBottom: '24px',
-              border: '1px solid #e2e8f0'
+              border: '1.5px solid #94a3b8'
             }}>
               <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '8px' }}>
                 Prompt-Guided Discovery
@@ -941,8 +940,8 @@ export default function LandingPage() {
               {/* Simulated Interactive Prompt Box */}
               <div style={{
                 background: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '12px',
+                border: '1.5px solid #94a3b8',
+                borderRadius: '6px',
                 padding: '12px 14px',
                 fontSize: '13px',
                 fontWeight: 600,
@@ -963,10 +962,10 @@ export default function LandingPage() {
                       fontSize: '11px',
                       fontWeight: 600,
                       padding: '4px 10px',
-                      borderRadius: '9999px',
+                      borderRadius: '6px',
                       background: activePrompt === p ? '#0f172a' : '#ffffff',
                       color: activePrompt === p ? '#ffffff' : '#475569',
-                      border: '1px solid #cbd5e1',
+                      border: '1.5px solid #94a3b8',
                       cursor: 'pointer'
                     }}
                   >
@@ -979,7 +978,7 @@ export default function LandingPage() {
               <div style={{
                 height: '110px',
                 background: '#0f172a',
-                borderRadius: '10px',
+                borderRadius: '6px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1010,8 +1009,8 @@ export default function LandingPage() {
           {/* Card 2: ReframeAnything */}
           <div style={{
             background: '#ffffff',
-            borderRadius: '24px',
-            border: '2px solid #e2e8f0',
+            borderRadius: '6px',
+            border: '1.5px solid #94a3b8',
             padding: '32px',
             display: 'flex',
             flexDirection: 'column',
@@ -1021,10 +1020,10 @@ export default function LandingPage() {
             {/* Visual Demo Frame */}
             <div style={{
               background: '#f1f5f9',
-              borderRadius: '16px',
+              borderRadius: '6px',
               padding: '20px',
               marginBottom: '24px',
-              border: '1px solid #e2e8f0',
+              border: '1.5px solid #94a3b8',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -1037,7 +1036,7 @@ export default function LandingPage() {
                   flex: '1 1 180px',
                   height: '130px',
                   background: '#0f172a',
-                  borderRadius: '10px',
+                  borderRadius: '6px',
                   position: 'relative',
                   display: 'flex',
                   alignItems: 'center',
@@ -1074,7 +1073,7 @@ export default function LandingPage() {
                   flex: '0 0 95px',
                   height: '160px',
                   background: '#0f172a',
-                  borderRadius: '12px',
+                  borderRadius: '6px',
                   border: '2px solid #0f172a',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1083,7 +1082,7 @@ export default function LandingPage() {
                   position: 'relative',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
                 }}>
-                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: '#38bdf8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f172a', fontWeight: 800, fontSize: '12px' }}>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#38bdf8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f172a', fontWeight: 800, fontSize: '12px' }}>
                     S1
                   </div>
                   <span style={{ fontSize: '9px', color: '#22c55e', fontWeight: 800, marginTop: '8px' }}>9:16 CENTERED</span>
@@ -1114,9 +1113,9 @@ export default function LandingPage() {
             alignItems: 'center',
             gap: '6px',
             background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            border: '1.5px solid #94a3b8',
             padding: '4px 14px',
-            borderRadius: '9999px',
+            borderRadius: '6px',
             fontSize: '11px',
             fontWeight: 700,
             letterSpacing: '0.8px',
@@ -1141,15 +1140,15 @@ export default function LandingPage() {
           {/* Step 1 */}
           <div style={{
             background: '#ffffff',
-            borderRadius: '20px',
-            border: '1px solid #e2e8f0',
+            borderRadius: '6px',
+            border: '1.5px solid #94a3b8',
             padding: '28px',
             display: 'flex',
             flexDirection: 'column',
             gap: '16px',
             boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)'
           }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '6px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
               1
             </div>
             <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
@@ -1166,15 +1165,15 @@ export default function LandingPage() {
           {/* Step 2 */}
           <div style={{
             background: '#ffffff',
-            borderRadius: '20px',
-            border: '1px solid #e2e8f0',
+            borderRadius: '6px',
+            border: '1.5px solid #94a3b8',
             padding: '28px',
             display: 'flex',
             flexDirection: 'column',
             gap: '16px',
             boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)'
           }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#fdf2f8', color: '#db2777', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '6px', background: '#fdf2f8', color: '#db2777', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
               2
             </div>
             <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
@@ -1191,15 +1190,15 @@ export default function LandingPage() {
           {/* Step 3 */}
           <div style={{
             background: '#ffffff',
-            borderRadius: '20px',
-            border: '1px solid #e2e8f0',
+            borderRadius: '6px',
+            border: '1.5px solid #94a3b8',
             padding: '28px',
             display: 'flex',
             flexDirection: 'column',
             gap: '16px',
             boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)'
           }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '6px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px' }}>
               3
             </div>
             <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
@@ -1221,8 +1220,8 @@ export default function LandingPage() {
         {/* Metric Cards Banner */}
         <div style={{
           background: '#ffffff',
-          borderRadius: '24px',
-          border: '2px solid #e2e8f0',
+          borderRadius: '6px',
+          border: '1.5px solid #94a3b8',
           padding: '40px 32px',
           boxShadow: '0 10px 30px rgba(0, 0, 0, 0.04)',
           marginBottom: '40px'
@@ -1253,7 +1252,7 @@ export default function LandingPage() {
 
         {/* Creator Testimonial Quotes */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-          <div style={{ background: '#ffffff', borderRadius: '20px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+          <div style={{ background: '#ffffff', borderRadius: '6px', border: '1.5px solid #94a3b8', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', gap: '3px', color: '#f59e0b', marginBottom: '12px' }}>
               <Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" />
             </div>
@@ -1261,7 +1260,7 @@ export default function LandingPage() {
               "TM Cliper replaced our entire freelance clipping queue. What used to take our editor 6 hours now happens in under 4 minutes. The 9:16 speaker tracking is uncanny."
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#fee2e2', color: '#b91c1c', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+              <div style={{ width: '38px', height: '38px', borderRadius: '6px', background: '#fee2e2', color: '#b91c1c', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
                 FL
               </div>
               <div>
@@ -1271,7 +1270,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div style={{ background: '#ffffff', borderRadius: '20px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+          <div style={{ background: '#ffffff', borderRadius: '6px', border: '1.5px solid #94a3b8', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', gap: '3px', color: '#f59e0b', marginBottom: '12px' }}>
               <Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" />
             </div>
@@ -1279,7 +1278,7 @@ export default function LandingPage() {
               "Most clipping tools hallucinate or miss the punchline entirely when processing gaming footage. ClipAnything actually detected our clutches and victory screams accurately."
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#dcfce7', color: '#15803d', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+              <div style={{ width: '38px', height: '38px', borderRadius: '6px', background: '#dcfce7', color: '#15803d', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
                 GT
               </div>
               <div>
@@ -1289,7 +1288,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div style={{ background: '#ffffff', borderRadius: '20px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+          <div style={{ background: '#ffffff', borderRadius: '6px', border: '1.5px solid #94a3b8', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', gap: '3px', color: '#f59e0b', marginBottom: '12px' }}>
               <Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" /><Star size={16} fill="#f59e0b" />
             </div>
@@ -1297,7 +1296,7 @@ export default function LandingPage() {
               "We republish our 2-hour founder interviews into 12 distinct TikToks every single week. Our impressions jumped 3x in the first month using TM Cliper."
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#fef3c7', color: '#b45309', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+              <div style={{ width: '38px', height: '38px', borderRadius: '6px', background: '#fef3c7', color: '#b45309', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
                 SS
               </div>
               <div>
@@ -1313,7 +1312,7 @@ export default function LandingPage() {
       <section style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px', width: '100%', textAlign: 'center' }}>
         <div style={{
           background: '#0f172a',
-          borderRadius: '28px',
+          borderRadius: '6px',
           padding: '60px 36px',
           color: '#ffffff',
           boxShadow: '0 20px 40px -10px rgba(15, 23, 42, 0.25)',
@@ -1333,7 +1332,7 @@ export default function LandingPage() {
                 background: '#ffffff',
                 color: '#0f172a',
                 padding: '14px 34px',
-                borderRadius: '9999px',
+                borderRadius: '6px',
                 fontWeight: 800,
                 fontSize: '15px',
                 display: 'inline-flex',
@@ -1352,7 +1351,7 @@ export default function LandingPage() {
                 color: '#ffffff',
                 border: '1px solid rgba(255, 255, 255, 0.2)',
                 padding: '14px 28px',
-                borderRadius: '9999px',
+                borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '15px'
               }}
@@ -1369,7 +1368,7 @@ export default function LandingPage() {
         margin: '0 auto',
         padding: '40px 24px 0',
         width: '100%',
-        borderTop: '1px solid #e2e8f0',
+        borderTop: '1.5px solid #94a3b8',
         display: 'flex',
         flexDirection: 'column',
         gap: '40px'
@@ -1380,7 +1379,7 @@ export default function LandingPage() {
           {/* Brand Col */}
           <div style={{ gridColumn: 'span 2' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#0f172a', color: '#fff', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '6px', background: '#0f172a', color: '#fff', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
                 TM
               </div>
               <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.3px' }}>
@@ -1442,7 +1441,7 @@ export default function LandingPage() {
 
         {/* Footer Bottom Bar */}
         <div style={{
-          borderTop: '1px solid #e2e8f0',
+          borderTop: '1.5px solid #94a3b8',
           padding: '24px 0',
           display: 'flex',
           alignItems: 'center',

@@ -159,7 +159,7 @@ export default function ConnectedAccounts() {
       {feedbackMessage && (
         <div style={{
           padding: '12px 18px',
-          borderRadius: '12px',
+          borderRadius: '6px',
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
@@ -225,7 +225,7 @@ export default function ConnectedAccounts() {
                 gap: '16px',
                 background: 'var(--pill-bg)',
                 padding: '20px',
-                borderRadius: '16px',
+                borderRadius: '6px',
                 border: '1.5px solid var(--border-color)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -233,13 +233,13 @@ export default function ConnectedAccounts() {
                     <img
                       src={statusData.account.channel_thumbnail}
                       alt={statusData.account.channel_title}
-                      style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #FF0000' }}
+                      style={{ width: '56px', height: '56px', borderRadius: '6px', objectFit: 'cover', border: '2px solid #FF0000' }}
                     />
                   ) : (
                     <div style={{
                       width: '56px',
                       height: '56px',
-                      borderRadius: '50%',
+                      borderRadius: '6px',
                       background: '#FF0000',
                       color: '#fff',
                       display: 'flex',
@@ -277,7 +277,7 @@ export default function ConnectedAccounts() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-secondary btn-sm"
-                      style={{ borderRadius: '9999px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                      style={{ borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       <ExternalLink size={13} /> View Channel
                     </a>
@@ -285,7 +285,7 @@ export default function ConnectedAccounts() {
                   <button
                     onClick={handleDisconnect}
                     className="btn btn-danger btn-sm"
-                    style={{ borderRadius: '9999px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                    style={{ borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
                     <Trash2 size={13} /> Disconnect
                   </button>
@@ -295,8 +295,8 @@ export default function ConnectedAccounts() {
               {/* Authorized Permissions Information */}
               <div style={{
                 background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
+                border: '1.5px solid var(--border-color)',
+                borderRadius: '6px',
                 padding: '16px'
               }}>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -333,7 +333,7 @@ export default function ConnectedAccounts() {
                       value={prefs.default_title}
                       onChange={(e) => setPrefs({ ...prefs, default_title: e.target.value })}
                       placeholder="{{clip_title}} #Shorts"
-                      style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
+                      style={{ padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
                     />
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Use {"{{clip_title}}"} as the dynamic placeholder</span>
                   </div>
@@ -343,7 +343,7 @@ export default function ConnectedAccounts() {
                     <select
                       value={prefs.default_privacy}
                       onChange={(e) => setPrefs({ ...prefs, default_privacy: e.target.value })}
-                      style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
+                      style={{ padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
                     >
                       <option value="public">Public (Instant reach)</option>
                       <option value="unlisted">Unlisted (Share via link first)</option>
@@ -359,7 +359,7 @@ export default function ConnectedAccounts() {
                     value={prefs.default_tags}
                     onChange={(e) => setPrefs({ ...prefs, default_tags: e.target.value })}
                     placeholder="shorts, viral, podcast, tmcliper"
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
+                    style={{ padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px' }}
                   />
                 </div>
 
@@ -370,7 +370,7 @@ export default function ConnectedAccounts() {
                     value={prefs.default_description}
                     onChange={(e) => setPrefs({ ...prefs, default_description: e.target.value })}
                     placeholder="Auto-generated using TM Cliper AI #Shorts"
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px', resize: 'vertical' }}
+                    style={{ padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', width: '100%', fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
 
@@ -379,7 +379,7 @@ export default function ConnectedAccounts() {
                     type="submit"
                     disabled={savingPrefs}
                     className="btn btn-primary btn-sm"
-                    style={{ borderRadius: '9999px', padding: '8px 20px', fontWeight: 700 }}
+                    style={{ borderRadius: '6px', padding: '8px 20px', fontWeight: 700 }}
                   >
                     <Save size={14} /> {savingPrefs ? 'Saving...' : 'Save Upload Preferences'}
                   </button>
@@ -400,7 +400,7 @@ export default function ConnectedAccounts() {
               <div style={{
                 width: '64px',
                 height: '64px',
-                borderRadius: '50%',
+                borderRadius: '6px',
                 background: 'rgba(255, 0, 0, 0.08)',
                 display: 'flex',
                 alignItems: 'center',
@@ -424,7 +424,7 @@ export default function ConnectedAccounts() {
                 className="btn btn-primary"
                 style={{
                   padding: '12px 28px',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   fontWeight: 700,
                   fontSize: '14px',
                   display: 'inline-flex',

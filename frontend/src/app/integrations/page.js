@@ -21,7 +21,7 @@ export default function IntegrationsHubPage() {
           <div style={{
             width: '38px',
             height: '38px',
-            borderRadius: '10px',
+            borderRadius: '6px',
             background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
             display: 'flex',
             alignItems: 'center',
@@ -47,8 +47,8 @@ export default function IntegrationsHubPage() {
         gap: '10px',
         background: 'var(--bg-card)',
         padding: '6px',
-        borderRadius: '12px',
-        border: '1px solid var(--border-color)',
+        borderRadius: '6px',
+        border: '1.5px solid var(--border-color)',
         width: 'fit-content',
         flexWrap: 'wrap'
       }}>
@@ -60,7 +60,7 @@ export default function IntegrationsHubPage() {
             alignItems: 'center',
             gap: '8px',
             padding: '8px 18px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             fontSize: '13px',
             fontWeight: 700,
             cursor: 'pointer',
@@ -81,7 +81,7 @@ export default function IntegrationsHubPage() {
             alignItems: 'center',
             gap: '8px',
             padding: '8px 18px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             fontSize: '13px',
             fontWeight: 700,
             cursor: 'pointer',
@@ -115,7 +115,7 @@ export default function IntegrationsHubPage() {
             alignItems: 'center',
             gap: '8px',
             padding: '8px 18px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             fontSize: '13px',
             fontWeight: 700,
             cursor: 'pointer',
@@ -127,7 +127,7 @@ export default function IntegrationsHubPage() {
           <div style={{
             width: '16px',
             height: '16px',
-            borderRadius: '50%',
+            borderRadius: '6px',
             background: '#1877F2',
             color: '#fff',
             display: 'flex',
@@ -155,7 +155,7 @@ export default function IntegrationsHubPage() {
               <div style={{
                 width: '28px',
                 height: '28px',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
                 display: 'flex',
                 alignItems: 'center',
@@ -178,7 +178,7 @@ export default function IntegrationsHubPage() {
             <div style={{
               background: 'var(--pill-bg)',
               border: '1.5px solid var(--border-color)',
-              borderRadius: '12px',
+              borderRadius: '6px',
               padding: '24px',
               textAlign: 'center',
               display: 'flex',
@@ -189,7 +189,7 @@ export default function IntegrationsHubPage() {
               <div style={{
                 width: '56px',
                 height: '56px',
-                borderRadius: '16px',
+                borderRadius: '6px',
                 background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
                 display: 'flex',
                 alignItems: 'center',
@@ -220,7 +220,7 @@ export default function IntegrationsHubPage() {
                 className="btn btn-primary"
                 style={{
                   padding: '10px 24px',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
                   fontWeight: 700,
                   fontSize: '13.5px',
@@ -249,7 +249,7 @@ export default function IntegrationsHubPage() {
               <div style={{
                 width: '28px',
                 height: '28px',
-                borderRadius: '50%',
+                borderRadius: '6px',
                 background: '#1877F2',
                 display: 'flex',
                 alignItems: 'center',
@@ -271,7 +271,7 @@ export default function IntegrationsHubPage() {
             <div style={{
               background: 'var(--pill-bg)',
               border: '1.5px solid var(--border-color)',
-              borderRadius: '12px',
+              borderRadius: '6px',
               padding: '24px',
               textAlign: 'center',
               display: 'flex',
@@ -282,7 +282,7 @@ export default function IntegrationsHubPage() {
               <div style={{
                 width: '56px',
                 height: '56px',
-                borderRadius: '50%',
+                borderRadius: '6px',
                 background: '#1877F2',
                 display: 'flex',
                 alignItems: 'center',
@@ -313,7 +313,7 @@ export default function IntegrationsHubPage() {
                 className="btn btn-primary"
                 style={{
                   padding: '10px 24px',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   background: '#1877F2',
                   fontWeight: 700,
                   fontSize: '13.5px',

@@ -26,11 +26,14 @@
   --nav-active-border: #cbd5e1;
   --modal-bg: #ffffff;
 
-  // Standardized Design System Radiuses
-  --radius-sm: 6px;   // Small elements, badges, tags
-  --radius-md: 8px;   // Inputs and buttons
-  --radius-lg: 10px;  // Cards and panels
-  --radius-xl: 12px;  // Large containers and modals
+  // UNIVERSAL DESIGN SYSTEM RADIUS: MAX 6px FOR ALL ELEMENTS
+  --radius: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-full: 6px;
 }
 
 [data-theme="dark"] {
@@ -41,7 +44,7 @@
   --bg-input: #0b111e;
   --border-color: #27354f;
   --border-dark: #3b4d6d;
-  --border-focus: #4b6288;
+  --border-focus: #7c3aed;
   --border-glow: none;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -56,11 +59,14 @@
   --nav-active-border: #3b4d6d;
   --modal-bg: #111827;
 
-  // Standardized Design System Radiuses
-  --radius-sm: 6px;   // Small elements, badges, tags
-  --radius-md: 8px;   // Inputs and buttons
-  --radius-lg: 10px;  // Cards and panels
-  --radius-xl: 12px;  // Large containers and modals
+  // UNIVERSAL DESIGN SYSTEM RADIUS: MAX 6px FOR ALL ELEMENTS
+  --radius: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-full: 6px;
 }
 
 // SCSS Variables mapping to CSS properties
@@ -74,13 +80,13 @@ $border-focus: var(--border-focus);
 
 // Accent Colors
 $accent-cyan: #00e5ff;
-$accent-purple: #9d4edd;
+$accent-purple: #7c3aed;
 $accent-green: #00e676;
 $accent-red: #ff3366;
 $accent-amber: #ffaa00;
 
 // Gradients
-$gradient-cyan-purple: linear-gradient(135deg, #00e5ff 0%, #9d4edd 100%);
+$gradient-cyan-purple: linear-gradient(135deg, #00e5ff 0%, #7c3aed 100%);
 $gradient-card: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
 
 // Text Colors
@@ -88,11 +94,14 @@ $text-primary: var(--text-primary);
 $text-secondary: var(--text-secondary);
 $text-muted: var(--text-muted);
 
-// Standardized Design System Radiuses
-$radius-sm: 6px;   // Small elements, badges, tags
-$radius-md: 8px;   // Inputs and buttons
-$radius-lg: 10px;  // Cards and panels
-$radius-xl: 12px;  // Large containers and modals
+// UNIVERSAL DESIGN SYSTEM RADIUS: MAX 6px FOR ALL ELEMENTS
+$radius: 6px;
+$radius-xs: 2px;
+$radius-sm: 4px;
+$radius-md: 6px;
+$radius-lg: 6px;
+$radius-xl: 6px;
+$radius-full: 6px;
 
 $font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 $font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;

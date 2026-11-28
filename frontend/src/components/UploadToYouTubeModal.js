@@ -119,8 +119,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
         style={{
           maxWidth: '560px',
           width: '94%',
-          borderRadius: '14px',
-          border: '1px solid var(--border-color)',
+          borderRadius: '6px',
+          border: '1.5px solid var(--border-color)',
           background: 'var(--bg-card)',
           boxShadow: 'var(--card-shadow)',
           overflow: 'hidden'
@@ -131,7 +131,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
           className="modal-header"
           style={{
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border-color)',
+            borderBottom: '1.5px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between'
@@ -168,7 +168,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
           ) : !account ? (
             /* ================= NOT CONNECTED ================= */
             <div style={{ textAlign: 'center', padding: '24px 12px' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(255,0,0,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto', border: '1px solid rgba(255,0,0,0.2)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '6px', background: 'rgba(255,0,0,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto', border: '1px solid rgba(255,0,0,0.2)' }}>
                 <YouTubeLogo size={26} />
               </div>
               <h4 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
@@ -180,7 +180,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
               <Link
                 href="/settings?tab=accounts"
                 className="btn btn-primary btn-sm"
-                style={{ borderRadius: '8px', padding: '9px 20px', background: '#FF0000', borderColor: '#FF0000' }}
+                style={{ borderRadius: '6px', padding: '9px 20px', background: '#FF0000', borderColor: '#FF0000' }}
                 onClick={onClose}
               >
                 Connect YouTube Channel →
@@ -189,7 +189,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
           ) : uploadResult ? (
             /* ================= SUCCESS STATE ================= */
             <div style={{ textAlign: 'center', padding: '24px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
-              <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'rgba(34, 197, 94, 0.12)', color: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+              <div style={{ width: '52px', height: '52px', borderRadius: '6px', background: 'rgba(34, 197, 94, 0.12)', color: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
                 <CheckCircle2 size={28} />
               </div>
 
@@ -207,14 +207,14 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary"
-                style={{ padding: '9px 22px', borderRadius: '8px', background: '#FF0000', borderColor: '#FF0000', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
+                style={{ padding: '9px 22px', borderRadius: '6px', background: '#FF0000', borderColor: '#FF0000', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
               >
                 <YouTubeLogo size={15} />
                 <span>{uploadType === 'shorts' ? 'View on YouTube Shorts' : 'Watch on YouTube'}</span>
                 <ExternalLink size={13} />
               </a>
 
-              <button onClick={onClose} className="btn btn-secondary btn-sm" style={{ borderRadius: '8px', marginTop: '4px' }}>
+              <button onClick={onClose} className="btn btn-secondary btn-sm" style={{ borderRadius: '6px', marginTop: '4px' }}>
                 Done
               </button>
             </div>
@@ -228,8 +228,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                 justifyContent: 'space-between',
                 background: 'var(--pill-bg)',
                 padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
+                borderRadius: '6px',
+                border: '1.5px solid var(--border-color)',
                 fontSize: '12px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -246,8 +246,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                 alignItems: 'center',
                 gap: '12px',
                 padding: '10px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
+                borderRadius: '6px',
+                border: '1.5px solid var(--border-color)',
                 background: 'var(--bg-primary)'
               }}>
                 <img
@@ -279,9 +279,9 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                     onClick={() => handleFormatChange('shorts')}
                     style={{
                       padding: '12px',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       cursor: 'pointer',
-                      border: uploadType === 'shorts' ? '1.5px solid #FF0000' : '1px solid var(--border-color)',
+                      border: uploadType === 'shorts' ? '1.5px solid #FF0000' : '1.5px solid var(--border-color)',
                       background: uploadType === 'shorts' ? 'rgba(255, 0, 0, 0.05)' : 'var(--bg-primary)',
                       transition: 'all 0.15s ease'
                     }}
@@ -302,9 +302,9 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                     onClick={() => handleFormatChange('video')}
                     style={{
                       padding: '12px',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       cursor: 'pointer',
-                      border: uploadType === 'video' ? '1.5px solid #2563eb' : '1px solid var(--border-color)',
+                      border: uploadType === 'video' ? '1.5px solid #2563eb' : '1.5px solid var(--border-color)',
                       background: uploadType === 'video' ? 'rgba(37, 99, 235, 0.05)' : 'var(--bg-primary)',
                       transition: 'all 0.15s ease'
                     }}
@@ -324,7 +324,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
 
               {/* Error Message */}
               {error && (
-                <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', padding: '10px 12px', borderRadius: '8px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', padding: '10px 12px', borderRadius: '6px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <AlertTriangle size={15} style={{ flexShrink: 0 }} />
                   <span>{error}</span>
                 </div>
@@ -342,8 +342,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color)',
+                    borderRadius: '6px',
+                    border: '1.5px solid var(--border-color)',
                     background: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                     fontSize: '13px'
@@ -360,8 +360,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color)',
+                    borderRadius: '6px',
+                    border: '1.5px solid var(--border-color)',
                     background: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                     fontSize: '13px'
@@ -383,8 +383,8 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color)',
+                    borderRadius: '6px',
+                    border: '1.5px solid var(--border-color)',
                     background: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                     fontSize: '12px',
@@ -400,7 +400,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                   onClick={onClose}
                   className="btn btn-secondary btn-sm"
                   disabled={uploading}
-                  style={{ borderRadius: '8px', border: '1px solid var(--border-color)' }}
+                  style={{ borderRadius: '6px', border: '1.5px solid var(--border-color)' }}
                 >
                   Cancel
                 </button>
@@ -410,7 +410,7 @@ export default function UploadToYouTubeModal({ clip, onClose, onSuccess }) {
                   className="btn btn-primary btn-sm"
                   style={{
                     padding: '8px 20px',
-                    borderRadius: '8px',
+                    borderRadius: '6px',
                     background: '#FF0000',
                     borderColor: '#FF0000',
                     display: 'flex',

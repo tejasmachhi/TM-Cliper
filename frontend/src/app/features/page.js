@@ -74,7 +74,7 @@ export default function FeaturesPage() {
           background: '#eff6ff',
           border: '1px solid #bfdbfe',
           padding: '4px 16px',
-          borderRadius: '9999px',
+          borderRadius: '6px',
           fontSize: '12px',
           fontWeight: 700,
           color: '#1d4ed8',
@@ -102,7 +102,7 @@ export default function FeaturesPage() {
               style={{
                 background: 'var(--bg-card)',
                 border: '1.5px solid var(--border-color)',
-                borderRadius: '20px',
+                borderRadius: '6px',
                 padding: '30px 26px', 
                 display: 'flex', 
                 flexDirection: 'column', 
@@ -113,7 +113,7 @@ export default function FeaturesPage() {
               <div style={{ 
                 width: '46px', 
                 height: '46px', 
-                borderRadius: '12px', 
+                borderRadius: '6px', 
                 background: f.bg, 
                 border: `1px solid ${f.color}25`, 
                 display: 'flex', 
@@ -138,7 +138,7 @@ export default function FeaturesPage() {
         textAlign: 'center', 
         background: 'var(--bg-card)', 
         padding: '50px 32px', 
-        borderRadius: '24px', 
+        borderRadius: '6px', 
         border: '1.5px solid var(--border-color)',
         boxShadow: 'var(--card-shadow)'
       }}>
@@ -151,7 +151,7 @@ export default function FeaturesPage() {
         <Link
           href="/register"
           className="btn btn-primary"
-          style={{ padding: '13px 34px', fontWeight: 700, borderRadius: '9999px', fontSize: '15px' }}
+          style={{ padding: '13px 34px', fontWeight: 700, borderRadius: '6px', fontSize: '15px' }}
         >
           Create Free Account ➔
         </Link>

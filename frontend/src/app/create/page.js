@@ -23,7 +23,8 @@ import {
   Copy,
   SlidersHorizontal,
   X,
-  Gauge
+  Gauge,
+  Check
 } from 'lucide-react';
 import { api } from '@/utils/api';
 import VideoPlayerModal from '@/components/VideoPlayerModal';
@@ -196,7 +197,7 @@ export default function CreateClipsPage() {
   return (
     <div style={{ maxWidth: '1020px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Wizard Progress Stepper */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--bg-card)', padding: '16px 20px', borderRadius: '16px', border: '1.5px solid var(--border-color)', boxShadow: 'var(--card-shadow)', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--bg-card)', padding: '16px 20px', borderRadius: '6px', border: '1.5px solid var(--border-color)', boxShadow: 'var(--card-shadow)', flexWrap: 'wrap', gap: '12px' }}>
         {[
           { num: 1, title: 'Paste Video' },
           { num: 2, title: 'Verify & Configure' },
@@ -205,7 +206,7 @@ export default function CreateClipsPage() {
         ].map((s) => (
           <div key={s.num} style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: step >= s.num ? 1 : 0.4 }}>
             <div style={{ 
-              width: '28px', height: '28px', borderRadius: '50%', 
+              width: '28px', height: '28px', borderRadius: '6px', 
               background: step === s.num ? '#7c3aed' : step > s.num ? '#22c55e' : 'var(--pill-bg)', 
               color: step === s.num ? '#ffffff' : step > s.num ? '#ffffff' : 'var(--text-muted)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' 
@@ -256,7 +257,7 @@ export default function CreateClipsPage() {
                   style={{ 
                     width: '100%', 
                     padding: '13px 16px 13px 52px', 
-                    borderRadius: '9999px', 
+                    borderRadius: '6px', 
                     border: '1.5px solid var(--border-color)', 
                     background: 'var(--bg-input)', 
                     color: 'var(--text-primary)', 
@@ -275,7 +276,7 @@ export default function CreateClipsPage() {
                   padding: '0 28px',
                   fontSize: '14px',
                   fontWeight: 700,
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
                   boxShadow: '0 4px 14px rgba(124, 58, 237, 0.3)'
                 }}
@@ -289,14 +290,14 @@ export default function CreateClipsPage() {
             </form>
 
             {previewError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '12px 16px', borderRadius: '10px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '12px 16px', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertCircle size={16} />
                 <span>{previewError}</span>
               </div>
             )}
 
             {/* Quick Test Links */}
-            <div style={{ padding: '16px', background: 'var(--pill-bg)', borderRadius: '12px', border: '1.5px solid var(--border-color)' }}>
+            <div style={{ padding: '16px', background: 'var(--pill-bg)', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '8px' }}>
                 Quick Test Videos:
               </div>
@@ -308,7 +309,7 @@ export default function CreateClipsPage() {
                     setYoutubeUrl(u);
                     fetchVideoPreview(u);
                   }} 
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 14px', borderRadius: '9999px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ background: 'var(--bg-card)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Rick Astley - Music &amp; Entertainment
                 </button>
@@ -319,7 +320,7 @@ export default function CreateClipsPage() {
                     setYoutubeUrl(u);
                     fetchVideoPreview(u);
                   }} 
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 14px', borderRadius: '9999px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ background: 'var(--bg-card)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Me at the zoo - Classic Vlog
                 </button>
@@ -345,7 +346,7 @@ export default function CreateClipsPage() {
             <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
               {/* Video Info Card */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
-                <div style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', height: '170px', background: '#000', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
+                <div style={{ position: 'relative', borderRadius: '6px', overflow: 'hidden', height: '170px', background: '#000', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
                   <img
                     src={previewData.thumbnail}
                     alt={previewData.title}
@@ -377,22 +378,46 @@ export default function CreateClipsPage() {
               </div>
 
               {/* Ownership & Permission Confirmation */}
-              <div style={{ background: 'var(--pill-bg)', border: '1px solid var(--border-color)', padding: '14px 18px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <input
-                  type="checkbox"
-                  id="confirmRights"
-                  checked={confirmedRights}
-                  onChange={(e) => setConfirmedRights(e.target.checked)}
-                  style={{ width: '18px', height: '18px', accentColor: '#7c3aed', cursor: 'pointer' }}
-                />
-                <label htmlFor="confirmRights" style={{ fontSize: '13px', color: 'var(--text-primary)', cursor: 'pointer', fontWeight: 500 }}>
+              <div 
+                onClick={() => setConfirmedRights(!confirmedRights)}
+                style={{ 
+                  background: 'var(--pill-bg)', 
+                  border: confirmedRights ? '1px solid rgba(124, 58, 237, 0.4)' : '1.5px solid var(--border-color)', 
+                  padding: '14px 18px', 
+                  borderRadius: '6px', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '12px',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                  transition: 'all 0.18s ease'
+                }}
+              >
+                <div 
+                  style={{
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '6px',
+                    border: confirmedRights ? '1.5px solid #a78bfa' : '1.5px solid var(--border-color)',
+                    background: confirmedRights ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : 'var(--bg-input)',
+                    boxShadow: confirmedRights ? '0 0 10px rgba(124, 58, 237, 0.45)' : 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.18s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  {confirmedRights && <Check size={13} strokeWidth={3.5} color="#ffffff" />}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: 500 }}>
                   <ShieldCheck size={16} color="#22c55e" style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
                   I confirm that I have authorization to analyze and generate clips from this video.
-                </label>
+                </div>
               </div>
 
               {/* Advanced Clipping & Quality Settings */}
-              <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+              <div style={{ borderTop: '1.5px solid var(--border-color)', paddingTop: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
                 <div className="form-group">
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px', display: 'block' }}>
                     Clips to Generate
@@ -400,7 +425,7 @@ export default function CreateClipsPage() {
                   <select
                     value={minClips}
                     onChange={(e) => setMinClips(Number(e.target.value))}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', background: 'var(--bg-input)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
                   >
                     <option value="6">6 Clips (Standard Viral Package)</option>
                     <option value="8">8 Clips (Extended Highlights)</option>
@@ -416,7 +441,7 @@ export default function CreateClipsPage() {
                   <select
                     value={aspectRatio}
                     onChange={(e) => setAspectRatio(e.target.value)}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', background: 'var(--bg-input)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
                   >
                     <option value="9:16">9:16 Vertical (Shorts, Reels, TikTok)</option>
                     <option value="16:9">16:9 Landscape (YouTube Standard)</option>
@@ -430,7 +455,7 @@ export default function CreateClipsPage() {
                   <select
                     value={targetDuration}
                     onChange={(e) => setTargetDuration(Number(e.target.value))}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', background: 'var(--bg-input)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
                   >
                     <option value="15">15 Seconds (Punchy Hook)</option>
                     <option value="30">30 Seconds (Optimal Shorts)</option>
@@ -446,7 +471,7 @@ export default function CreateClipsPage() {
                   <select
                     value={exportQuality}
                     onChange={(e) => setExportQuality(e.target.value)}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', background: 'var(--bg-input)', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}
                   >
                     <option value="1080p">1080p Full HD (Recommended)</option>
                     <option value="720p">720p HD (Fast Export)</option>
@@ -466,7 +491,7 @@ export default function CreateClipsPage() {
                     padding: '12px 30px',
                     fontSize: '14.5px',
                     fontWeight: 700,
-                    borderRadius: '9999px',
+                    borderRadius: '6px',
                     background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
                     boxShadow: '0 4px 14px rgba(124, 58, 237, 0.35)',
                     display: 'inline-flex',
@@ -491,7 +516,7 @@ export default function CreateClipsPage() {
             <div style={{
               width: '64px',
               height: '64px',
-              borderRadius: '50%',
+              borderRadius: '6px',
               background: 'rgba(124, 58, 237, 0.1)',
               border: '2px solid #7c3aed',
               display: 'flex',
@@ -505,7 +530,7 @@ export default function CreateClipsPage() {
 
             {/* Video preview mini header */}
             {previewData && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--pill-bg)', padding: '10px 14px', borderRadius: '12px', textAlign: 'left', border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--pill-bg)', padding: '10px 14px', borderRadius: '6px', textAlign: 'left', border: '1.5px solid var(--border-color)' }}>
                 <img
                   src={previewData.thumbnail}
                   alt={previewData.title}
@@ -533,12 +558,12 @@ export default function CreateClipsPage() {
 
             {/* Real Progress Bar */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ height: '8px', background: 'var(--pill-bg)', borderRadius: '9999px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+              <div style={{ height: '8px', background: 'var(--pill-bg)', borderRadius: '6px', overflow: 'hidden', border: '1.5px solid var(--border-color)' }}>
                 <div style={{
                   width: `${jobProgress}%`,
                   height: '100%',
                   background: 'linear-gradient(90deg, #7c3aed, #a855f7)',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   boxShadow: '0 0 10px rgba(124, 58, 237, 0.5)',
                   transition: 'width 0.4s ease'
                 }} />
@@ -550,7 +575,7 @@ export default function CreateClipsPage() {
             </div>
 
             {/* Stages Checklist */}
-            <div style={{ textAlign: 'left', background: 'var(--pill-bg)', padding: '16px 20px', borderRadius: '12px', border: '1px solid var(--border-color)', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ textAlign: 'left', background: 'var(--pill-bg)', padding: '16px 20px', borderRadius: '6px', border: '1.5px solid var(--border-color)', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ color: jobProgress >= 20 ? '#22c55e' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: jobProgress >= 20 ? 600 : 400 }}>
                 <CheckCircle2 size={16} /> 1. Video validation &amp; source stream acquisition
               </div>
@@ -575,10 +600,10 @@ export default function CreateClipsPage() {
                 onClick={() => setShowCancelModal(true)}
                 style={{
                   background: 'transparent',
-                  border: '1px solid var(--border-color)',
+                  border: '1.5px solid var(--border-color)',
                   color: 'var(--text-secondary)',
                   padding: '7px 16px',
-                  borderRadius: '9999px',
+                  borderRadius: '6px',
                   fontSize: '12px',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -613,7 +638,7 @@ export default function CreateClipsPage() {
                   href={api.getProjectZipUrl(currentProjectId)}
                   download
                   className="btn btn-primary"
-                  style={{ background: '#22c55e', borderColor: '#22c55e', fontWeight: 700, borderRadius: '9999px' }}
+                  style={{ background: '#22c55e', borderColor: '#22c55e', fontWeight: 700, borderRadius: '6px' }}
                 >
                   <FileArchive size={16} /> Download All as ZIP
                 </a>
@@ -621,7 +646,7 @@ export default function CreateClipsPage() {
               <button
                 onClick={() => { setStep(1); setYoutubeUrl(''); setPreviewData(null); }}
                 className="btn btn-secondary btn-sm"
-                style={{ borderRadius: '9999px' }}
+                style={{ borderRadius: '6px' }}
               >
                 + Clip Another Video
               </button>
@@ -634,7 +659,7 @@ export default function CreateClipsPage() {
               <div
                 key={clip.id}
                 className="card"
-                style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', borderRadius: '16px', border: '1.5px solid var(--border-color)' }}
+                style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}
               >
                 {/* Thumbnail Viewport */}
                 <div
@@ -666,7 +691,7 @@ export default function CreateClipsPage() {
                   </div>
 
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.25)' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
+                    <div style={{ width: '44px', height: '44px', borderRadius: '6px', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
                       <Play size={20} fill="#0f172a" color="#0f172a" style={{ marginLeft: '2px' }} />
                     </div>
                   </div>
@@ -681,7 +706,7 @@ export default function CreateClipsPage() {
                     <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                       {clip.description}
                     </p>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--pill-bg)', border: '1px solid var(--border-color)', padding: '6px 10px', borderRadius: '6px', fontWeight: 500 }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--pill-bg)', border: '1.5px solid var(--border-color)', padding: '6px 10px', borderRadius: '6px', fontWeight: 500 }}>
                       {clip.selection_reason}
                     </div>
                   </div>

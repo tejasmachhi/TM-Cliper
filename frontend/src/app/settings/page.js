@@ -54,7 +54,7 @@ export default function SettingsPage() {
         </div>
 
         {activeTab === 'general' && (
-          <button className="btn btn-primary btn-sm" onClick={handleSave} style={{ padding: '8px 18px', fontWeight: 700, borderRadius: '9999px' }}>
+          <button className="btn btn-primary btn-sm" onClick={handleSave} style={{ padding: '8px 18px', fontWeight: 700, borderRadius: '6px' }}>
             <Save size={14} /> Save Configuration
           </button>
         )}
@@ -64,7 +64,7 @@ export default function SettingsPage() {
       <div style={{
         display: 'flex',
         gap: '8px',
-        borderBottom: '1px solid var(--border-color)',
+        borderBottom: '1.5px solid var(--border-color)',
         paddingBottom: '2px'
       }}>
         <button
@@ -74,7 +74,7 @@ export default function SettingsPage() {
             alignItems: 'center',
             gap: '8px',
             padding: '10px 18px',
-            borderRadius: '10px 10px 0 0',
+            borderRadius: '6px 6px 0 0',
             border: 'none',
             borderBottom: activeTab === 'accounts' ? '2.5px solid #FF0000' : '2.5px solid transparent',
             background: activeTab === 'accounts' ? 'var(--pill-bg)' : 'transparent',
@@ -95,7 +95,7 @@ export default function SettingsPage() {
             alignItems: 'center',
             gap: '8px',
             padding: '10px 18px',
-            borderRadius: '10px 10px 0 0',
+            borderRadius: '6px 6px 0 0',
             border: 'none',
             borderBottom: activeTab === 'general' ? '2.5px solid #2563eb' : '2.5px solid transparent',
             background: activeTab === 'general' ? 'var(--pill-bg)' : 'transparent',
@@ -111,7 +111,7 @@ export default function SettingsPage() {
       </div>
 
       {saved && (
-        <div style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid #22c55e', padding: '10px 16px', borderRadius: '8px', color: '#22c55e', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+        <div style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid #22c55e', padding: '10px 16px', borderRadius: '6px', color: '#22c55e', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
           <CheckCircle2 size={16} /> Configuration saved successfully!
         </div>
       )}

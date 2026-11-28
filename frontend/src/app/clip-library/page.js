@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Film, Play, Download, Trash2, Filter, Sparkles, CheckSquare, Square, Clock, Copy, Share2 } from 'lucide-react';
+import { Film, Play, Download, Trash2, Filter, Sparkles, CheckSquare, Square, Clock, Copy, Share2, Check } from 'lucide-react';
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import UploadToYouTubeModal from '@/components/UploadToYouTubeModal';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -164,14 +164,43 @@ export default function ClipLibraryPage() {
       {filteredClips.length > 0 && (
         <div className="batch-actions-bar">
           <div className="batch-info">
-            <label className="select-all-label" onClick={toggleSelectAll}>
-              <input 
-                type="checkbox" 
-                checked={allFilteredSelected} 
-                onChange={() => {}} 
-              />
+            <button 
+              type="button" 
+              className="select-all-btn" 
+              onClick={toggleSelectAll}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: '4px 6px',
+                borderRadius: '6px',
+                color: 'var(--text-primary)',
+                fontWeight: 600,
+                fontSize: '13.5px'
+              }}
+            >
+              <div 
+                style={{
+                  width: '20px',
+                  height: '20px',
+                  borderRadius: '6px',
+                  border: allFilteredSelected ? '1.5px solid #a78bfa' : '1.5px solid var(--border-color)',
+                  background: allFilteredSelected ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : 'var(--bg-input)',
+                  boxShadow: allFilteredSelected ? '0 0 10px rgba(124, 58, 237, 0.45)' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all 0.18s ease',
+                  flexShrink: 0
+                }}
+              >
+                {allFilteredSelected && <Check size={13} strokeWidth={3.5} color="#ffffff" />}
+              </div>
               <span>Select All ({filteredClips.length})</span>
-            </label>
+            </button>
 
             {selectedIds.length > 0 && (
               <span className="selected-count-tag">
@@ -227,24 +256,55 @@ export default function ClipLibraryPage() {
             return (
               <div 
                 key={clip.id} 
-                className="clip-card"
-                style={isSelected ? { borderColor: 'var(--accent-cyan)', boxShadow: '0 0 15px rgba(0, 229, 255, 0.25)' } : {}}
+                className={`clip-card ${isSelected ? 'selected' : ''}`}
+                style={isSelected ? { 
+                  borderColor: '#7c3aed', 
+                  boxShadow: '0 0 0 1.5px #7c3aed, 0 8px 24px rgba(124, 58, 237, 0.25)',
+                  background: 'rgba(124, 58, 237, 0.03)',
+                  transform: 'translateY(-2px)'
+                } : {}}
               >
                 <div 
                   className="clip-thumbnail-wrapper"
                   onClick={() => setActiveClip(clip)}
                   style={{ cursor: 'pointer' }}
                 >
-                  {/* Select Checkbox Overlay */}
+                  {/* Custom Checkbox Overlay */}
                   <div 
                     className="clip-select-overlay" 
                     onClick={(e) => toggleSelectOne(clip.id, e)}
+                    style={{
+                      position: 'absolute',
+                      top: '10px',
+                      left: '10px',
+                      zIndex: 8,
+                      cursor: 'pointer'
+                    }}
                   >
-                    <input 
-                      type="checkbox" 
-                      checked={isSelected}
-                      onChange={() => {}}
-                    />
+                    <div 
+                      className={`custom-ui-checkbox ${isSelected ? 'checked' : ''}`}
+                      title={isSelected ? "Deselect clip" : "Select clip"}
+                      style={{
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '6px',
+                        border: isSelected ? '1.5px solid #a78bfa' : '1.5px solid rgba(255, 255, 255, 0.45)',
+                        background: isSelected 
+                          ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' 
+                          : 'rgba(15, 23, 42, 0.65)',
+                        backdropFilter: 'blur(4px)',
+                        boxShadow: isSelected 
+                          ? '0 0 12px rgba(124, 58, 237, 0.6)' 
+                          : '0 2px 6px rgba(0, 0, 0, 0.4)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+                        transform: isSelected ? 'scale(1.05)' : 'scale(1)'
+                      }}
+                    >
+                      {isSelected && <Check size={14} strokeWidth={3.5} color="#ffffff" />}
+                    </div>
                   </div>
 
                   {/* Real Image Preview */}
@@ -252,7 +312,13 @@ export default function ClipLibraryPage() {
                     src={thumbUrl} 
                     alt={clip.title}
                     className="clip-thumb"
+                    loading="lazy"
                     onError={(e) => {
+                      if (!e.currentTarget.dataset.retried) {
+                        e.currentTarget.dataset.retried = 'true';
+                        e.currentTarget.src = `/api/clips/${clip.id}/thumbnail`;
+                        return;
+                      }
                       e.currentTarget.style.display = 'none';
                       const fallback = e.currentTarget.nextElementSibling;
                       if (fallback) fallback.style.display = 'flex';

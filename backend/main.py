@@ -11,7 +11,7 @@ load_dotenv()
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Header, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -512,7 +512,8 @@ def get_project_details(project_id: str, db: Session = Depends(get_db)):
                 "output_format": c.output_format,
                 "file_path": c.file_path,
                 "thumbnail_path": c.thumbnail_path,
-                "video_url": f"/api/clips/{c.id}/stream"
+                "video_url": f"/api/clips/{c.id}/stream",
+                "thumbnail_url": f"/api/clips/{c.id}/thumbnail"
             } for c in clips
         ]
     }
@@ -600,10 +601,42 @@ def list_clips(user: User = Depends(get_current_user), category: Optional[str] =
                 "aspect_ratio": c.output_format,
                 "selection_reason": c.selection_reason,
                 "created_at": c.created_at.strftime("%Y-%m-%d %H:%M") if c.created_at else "",
-                "video_url": f"/api/clips/{c.id}/stream"
+                "video_url": f"/api/clips/{c.id}/stream",
+                "thumbnail_url": f"/api/clips/{c.id}/thumbnail",
+                "thumbnail_path": c.thumbnail_path
             } for c in clips
         ]
     }
+
+@app.get("/api/clips/{clip_id}/thumbnail")
+def get_clip_thumbnail(clip_id: str, db: Session = Depends(get_db)):
+    clip = db.query(Clip).filter(Clip.id == clip_id).first()
+    if not clip:
+        raise HTTPException(status_code=404, detail="Clip not found")
+
+    # 1. Try clip's specific thumbnail path
+    if clip.thumbnail_path:
+        for base in [BASE_DIR, STORAGE_DIR]:
+            fp = base / clip.thumbnail_path
+            if os.path.exists(fp):
+                return FileResponse(path=str(fp), media_type="image/jpeg")
+            if clip.thumbnail_path.startswith("storage/"):
+                sub_fp = base / clip.thumbnail_path[len("storage/"):]
+                if os.path.exists(sub_fp):
+                    return FileResponse(path=str(sub_fp), media_type="image/jpeg")
+
+    # 2. Fall back to parent project source video thumbnail if available
+    if clip.project_id:
+        project = db.query(Project).filter(Project.id == clip.project_id).first()
+        if project and project.video_thumbnail:
+            if project.video_thumbnail.startswith("http://") or project.video_thumbnail.startswith("https://"):
+                return RedirectResponse(url=project.video_thumbnail, status_code=307)
+            for base in [BASE_DIR, STORAGE_DIR]:
+                fp = base / project.video_thumbnail
+                if os.path.exists(fp):
+                    return FileResponse(path=str(fp), media_type="image/jpeg")
+
+    raise HTTPException(status_code=404, detail="Thumbnail not available")
 
 @app.get("/api/clips/{clip_id}/stream")
 def stream_clip_video(clip_id: str, db: Session = Depends(get_db)):

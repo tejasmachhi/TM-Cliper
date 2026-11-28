@@ -66,8 +66,8 @@ export default function DashboardPage() {
       {/* 1. Clean, Unified Action Box */}
       <div style={{
         background: 'var(--bg-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: '16px',
+        border: '1.5px solid var(--border-color)',
+        borderRadius: '6px',
         padding: '36px 24px',
         textAlign: 'center',
         boxShadow: 'var(--card-shadow)'
@@ -89,7 +89,7 @@ export default function DashboardPage() {
             margin: '0 auto',
             background: 'var(--bg-primary)',
             border: '1.5px solid var(--border-color)',
-            borderRadius: '9999px',
+            borderRadius: '6px',
             padding: '6px 6px 6px 18px',
             boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
           }}
@@ -114,7 +114,7 @@ export default function DashboardPage() {
             type="submit"
             className="btn btn-primary"
             style={{
-              borderRadius: '9999px',
+              borderRadius: '6px',
               padding: '10px 22px',
               fontWeight: 700,
               flexShrink: 0,
@@ -134,8 +134,8 @@ export default function DashboardPage() {
       }}>
         <div style={{
           background: 'var(--bg-card)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '12px',
+          border: '1.5px solid var(--border-color)',
+          borderRadius: '6px',
           padding: '14px 18px',
           display: 'flex',
           alignItems: 'center',
@@ -144,7 +144,7 @@ export default function DashboardPage() {
           <div style={{
             width: '38px',
             height: '38px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             background: 'rgba(37, 99, 235, 0.1)',
             color: '#2563eb',
             display: 'flex',
@@ -162,8 +162,8 @@ export default function DashboardPage() {
 
         <div style={{
           background: 'var(--bg-card)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '12px',
+          border: '1.5px solid var(--border-color)',
+          borderRadius: '6px',
           padding: '14px 18px',
           display: 'flex',
           alignItems: 'center',
@@ -172,7 +172,7 @@ export default function DashboardPage() {
           <div style={{
             width: '38px',
             height: '38px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             background: 'rgba(219, 39, 119, 0.1)',
             color: '#db2777',
             display: 'flex',
@@ -190,8 +190,8 @@ export default function DashboardPage() {
 
         <div style={{
           background: 'var(--bg-card)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '12px',
+          border: '1.5px solid var(--border-color)',
+          borderRadius: '6px',
           padding: '14px 18px',
           display: 'flex',
           alignItems: 'center',
@@ -200,7 +200,7 @@ export default function DashboardPage() {
           <div style={{
             width: '38px',
             height: '38px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             background: 'rgba(22, 163, 74, 0.1)',
             color: '#16a34a',
             display: 'flex',
@@ -224,7 +224,7 @@ export default function DashboardPage() {
             <Activity size={18} color="#2563eb" />
             <span>Recent Projects</span>
           </div>
-          <Link href="/projects" className="btn btn-secondary btn-sm" style={{ borderRadius: '9999px' }}>
+          <Link href="/projects" className="btn btn-secondary btn-sm" style={{ borderRadius: '6px' }}>
             View All <ArrowRight size={13} />
           </Link>
         </div>
@@ -259,7 +259,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
                           {p.current_stage || (p.status === 'completed' ? 'Extraction Complete' : 'Queued')}
                         </div>
-                        <div style={{ height: '6px', background: 'var(--border-color)', borderRadius: '9999px', overflow: 'hidden' }}>
+                        <div style={{ height: '6px', background: 'var(--border-color)', borderRadius: '6px', overflow: 'hidden' }}>
                           <div style={{
                             width: `${p.status === 'completed' ? 100 : (p.progress || 20)}%`,
                             height: '100%',
@@ -294,7 +294,7 @@ export default function DashboardPage() {
               <Film size={18} color="#db2777" />
               <span>Recent AI Highlights (9:16 Vertical)</span>
             </div>
-            <Link href="/clip-library" className="btn btn-secondary btn-sm" style={{ borderRadius: '9999px' }}>
+            <Link href="/clip-library" className="btn btn-secondary btn-sm" style={{ borderRadius: '6px' }}>
               Open Clip Library <ArrowRight size={13} />
             </Link>
           </div>
@@ -308,9 +308,9 @@ export default function DashboardPage() {
                     key={clip.id}
                     style={{
                       background: 'var(--bg-card)',
-                      borderRadius: '12px',
+                      borderRadius: '6px',
                       overflow: 'hidden',
-                      border: '1px solid var(--border-color)',
+                      border: '1.5px solid var(--border-color)',
                       boxShadow: 'var(--card-shadow)',
                       cursor: 'pointer'
                     }}
@@ -323,7 +323,7 @@ export default function DashboardPage() {
                         style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       />
-                      <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '6px', background: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                         <Play size={16} fill="#0f172a" color="#0f172a" style={{ marginLeft: '2px' }} />
                       </div>
                       <span className="badge green" style={{ position: 'absolute', top: '8px', right: '8px', zIndex: 3, fontWeight: 800, fontSize: '10px' }}>

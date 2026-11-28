@@ -74,16 +74,19 @@
 
 .clip-select-overlay {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 6;
+  top: 10px;
+  left: 10px;
+  z-index: 8;
 
-  input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    accent-color: $accent-cyan;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  .custom-ui-checkbox {
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+
+    &:hover {
+      border-color: #7c3aed !important;
+      background: rgba(124, 58, 237, 0.35) !important;
+      transform: scale(1.12) !important;
+    }
   }
 }
 
@@ -100,6 +103,13 @@
     display: flex;
     flex-direction: column;
     box-shadow: var(--card-shadow);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+    &.selected {
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 1.5px #7c3aed, 0 8px 24px rgba(124, 58, 237, 0.25) !important;
+      transform: translateY(-2px);
+    }
 
     .clip-thumbnail-wrapper {
       position: relative;
@@ -177,7 +187,7 @@
         .play-btn {
           width: 44px;
           height: 44px;
-          border-radius: 50%;
+          border-radius: 6px;
           background: $accent-cyan;
           color: #000;
           display: flex;

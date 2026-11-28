@@ -67,7 +67,7 @@ export default function Sidebar({ isOpen, onClose }) {
         />
       )}
 
-      <aside 
+      <aside
         className={`sidebar ${isOpen ? 'open' : ''}`}
         style={{
           width: '260px',
@@ -88,7 +88,7 @@ export default function Sidebar({ isOpen, onClose }) {
         {/* Brand Header */}
         <div className="sidebar-header" style={{ padding: '20px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1.5px solid var(--border-color)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--text-primary)', color: 'var(--bg-primary)', fontWeight: 900, fontSize: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}>
+            <div style={{ width: '36px', height: '36px', borderRadius: '6px', background: 'var(--text-primary)', color: 'var(--bg-primary)', fontWeight: 900, fontSize: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}>
               TM
             </div>
             <div>
@@ -102,7 +102,7 @@ export default function Sidebar({ isOpen, onClose }) {
           </div>
 
           {/* Close button for mobile */}
-          <button 
+          <button
             onClick={onClose}
             className="mobile-close-btn"
             style={{ display: 'none', padding: '6px', color: 'var(--text-secondary)' }}
@@ -123,8 +123,8 @@ export default function Sidebar({ isOpen, onClose }) {
                 const Icon = item.icon;
                 const isActive = pathname === item.href;
                 return (
-                  <Link 
-                    key={item.href} 
+                  <Link
+                    key={item.href}
                     href={item.href}
                     onClick={handleLinkClick}
                     className={`nav-item ${isActive ? 'active' : ''}`}
@@ -133,7 +133,7 @@ export default function Sidebar({ isOpen, onClose }) {
                       alignItems: 'center',
                       gap: '12px',
                       padding: '9px 12px',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       fontSize: '13px',
                       fontWeight: isActive ? 700 : 500,
                       textDecoration: 'none',
@@ -156,25 +156,25 @@ export default function Sidebar({ isOpen, onClose }) {
           ))}
 
           {/* New Clip Project Shortcut */}
-          <Link 
+          <Link
             href="/create"
             onClick={handleLinkClick}
             className="nav-item"
-            style={{ 
-              width: '100%', 
-              color: '#7c3aed', 
-              marginTop: 'auto', 
-              cursor: 'pointer', 
+            style={{
+              width: '100%',
+              color: '#7c3aed',
+              marginTop: 'auto',
+              cursor: 'pointer',
               textAlign: 'left',
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
               padding: '10px 14px',
-              borderRadius: '8px',
+              borderRadius: '6px',
               fontSize: '13px',
               fontWeight: 700,
               background: 'rgba(124, 58, 237, 0.08)',
-              border: '1px solid rgba(124, 58, 237, 0.25)',
+              border: '1.5px solid rgba(124, 58, 237, 0.45)',
               textDecoration: 'none'
             }}
           >
@@ -188,18 +188,18 @@ export default function Sidebar({ isOpen, onClose }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-secondary)' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
+                <span style={{ width: '7px', height: '7px', borderRadius: '6px', background: '#22c55e', display: 'inline-block' }} />
                 AI Video Engine
               </span>
               <span style={{ color: '#16a34a', fontWeight: 700 }}>ONLINE</span>
             </div>
-            <div style={{ 
-              background: 'var(--pill-bg)', 
-              border: '1.5px solid var(--border-color)', 
-              borderRadius: '8px', 
-              padding: '6px 10px', 
-              fontSize: '11px', 
-              color: 'var(--text-primary)', 
+            <div style={{
+              background: 'var(--pill-bg)',
+              border: '1.5px solid var(--border-color)',
+              borderRadius: '6px',
+              padding: '6px 10px',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               display: 'flex',
               alignItems: 'center',

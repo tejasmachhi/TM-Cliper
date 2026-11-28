@@ -101,7 +101,7 @@ export default function ProjectsPage() {
             placeholder="Search projects by title or URL..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', paddingLeft: '40px', borderRadius: '10px' }}
+            style={{ width: '100%', paddingLeft: '40px', borderRadius: '6px' }}
           />
         </div>
 
@@ -130,7 +130,7 @@ export default function ProjectsPage() {
               <FolderKanban size={40} color="#64748b" style={{ margin: '0 auto 12px' }} />
               <p style={{ fontSize: '15px', color: 'var(--text-primary)', fontWeight: 700, marginBottom: '6px' }}>No projects found</p>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>Paste a YouTube link to generate your first batch of AI clips.</p>
-              <Link href="/create" className="btn btn-primary btn-sm" style={{ borderRadius: '9999px' }}>
+              <Link href="/create" className="btn btn-primary btn-sm" style={{ borderRadius: '6px' }}>
                 Create First Project
               </Link>
             </div>

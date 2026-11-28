@@ -45,8 +45,8 @@ export default function ConfirmModal({
           width: '100%',
           maxWidth: '440px',
           background: 'var(--bg-card, #ffffff)',
-          border: '1.5px solid var(--border-color, #e2e8f0)',
-          borderRadius: '20px',
+          border: '1.5px solid var(--border-color, #94a3b8)',
+          borderRadius: '6px',
           padding: '24px',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           display: 'flex',
@@ -62,7 +62,7 @@ export default function ConfirmModal({
               style={{
                 width: '40px',
                 height: '40px',
-                borderRadius: '12px',
+                borderRadius: '6px',
                 background: isDanger
                   ? 'rgba(239, 68, 68, 0.12)'
                   : isWarning
@@ -85,7 +85,7 @@ export default function ConfirmModal({
             onClick={onClose}
             style={{
               padding: '6px',
-              borderRadius: '8px',
+              borderRadius: '6px',
               color: 'var(--text-secondary, #64748b)',
               background: 'transparent',
               border: 'none',
@@ -109,9 +109,9 @@ export default function ConfirmModal({
             disabled={loading}
             style={{
               padding: '9px 18px',
-              borderRadius: '9999px',
+              borderRadius: '6px',
               background: 'var(--pill-bg, #f1f5f9)',
-              border: '1px solid var(--border-color, #cbd5e1)',
+              border: '1.5px solid var(--border-color, #94a3b8)',
               color: 'var(--text-primary, #0f172a)',
               fontSize: '13px',
               fontWeight: 600,
@@ -129,7 +129,7 @@ export default function ConfirmModal({
             disabled={loading}
             style={{
               padding: '9px 20px',
-              borderRadius: '9999px',
+              borderRadius: '6px',
               background: confirmBg,
               border: 'none',
               color: '#ffffff',

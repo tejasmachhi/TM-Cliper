@@ -102,19 +102,19 @@ export default function AdminPage() {
         </div>
         <div className="card-body">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Relational Database</div>
               <div style={{ fontWeight: 600, color: '#fff', marginTop: '2px' }}>SQLite / PostgreSQL Ready</div>
             </div>
-            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Video Encoder</div>
               <div style={{ fontWeight: 600, color: '#22c55e', marginTop: '2px' }}>FFmpeg 7.1 Essentials Build</div>
             </div>
-            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>YouTube Validation Engine</div>
               <div style={{ fontWeight: 600, color: '#00e5ff', marginTop: '2px' }}>yt-dlp v2025.06 Active</div>
             </div>
-            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ background: '#0a0e17', padding: '12px 16px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Failed Queue Jobs</div>
               <div style={{ fontWeight: 600, color: stats.failed_jobs > 0 ? '#ef4444' : '#94a3b8', marginTop: '2px' }}>
                 {stats.failed_jobs} Failures

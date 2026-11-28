@@ -54,21 +54,21 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
 
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* HTML5 Video Player */}
-            <div style={{ background: '#000', borderRadius: '14px', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: '340px', position: 'relative' }}>
+            <div style={{ background: '#000', borderRadius: '6px', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: '340px', position: 'relative' }}>
               <video
                 ref={videoRef}
                 src={streamUrl}
                 controls
                 autoPlay
                 playsInline
-                style={{ maxHeight: '520px', maxWidth: '100%', borderRadius: '10px' }}
+                style={{ maxHeight: '520px', maxWidth: '100%', borderRadius: '6px' }}
               >
                 Your browser does not support HTML5 video preview.
               </video>
             </div>
 
             {/* Playback Speed Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--pill-bg)', padding: '8px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--pill-bg)', padding: '8px 14px', borderRadius: '6px', border: '1.5px solid var(--border-color)', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 <Gauge size={14} color="#7c3aed" />
                 <span>Playback Speed:</span>
@@ -86,7 +86,7 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
                       fontWeight: 700,
                       background: playbackSpeed === s ? '#7c3aed' : 'var(--bg-card)',
                       color: playbackSpeed === s ? '#ffffff' : 'var(--text-primary)',
-                      border: '1px solid var(--border-color)',
+                      border: '1.5px solid var(--border-color)',
                       cursor: 'pointer'
                     }}
                   >
@@ -97,7 +97,7 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
             </div>
 
             {/* Clip Metadata Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', background: 'var(--pill-bg)', padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', background: 'var(--pill-bg)', padding: '12px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Resolution</div>
                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>1080x1920 HD</div>
@@ -117,7 +117,7 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
             </div>
 
             {clip.selection_reason && (
-              <div style={{ background: 'var(--bg-card)', padding: '10px 14px', borderRadius: '8px', fontSize: '12px', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-card)', padding: '10px 14px', borderRadius: '6px', fontSize: '12px', color: 'var(--text-secondary)', border: '1.5px solid var(--border-color)' }}>
                 <span style={{ color: '#7c3aed', fontWeight: 700 }}>AI Highlight Analysis: </span>
                 {clip.selection_reason}
               </div>

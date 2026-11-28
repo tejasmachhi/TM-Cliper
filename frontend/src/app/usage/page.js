@@ -36,7 +36,7 @@ export default function UsagePage() {
       </div>
 
       {/* Monthly Quota Meter Card */}
-      <div className="card" style={{ padding: '24px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
+      <div className="card" style={{ padding: '24px', background: '#ffffff', border: '1.5px solid #94a3b8', borderRadius: '6px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Monthly Processing Access</h3>
@@ -60,19 +60,19 @@ export default function UsagePage() {
 
       {/* Usage Analytics Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
+        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1.5px solid #94a3b8', borderRadius: '6px' }}>
           <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Total Videos Processed</div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>{stats.recordings_count}</div>
           <div style={{ fontSize: '11px', color: '#16a34a', marginTop: '4px' }}>Across all projects</div>
         </div>
 
-        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
+        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1.5px solid #94a3b8', borderRadius: '6px' }}>
           <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Total Clips Rendered</div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#2563eb', marginTop: '6px' }}>{stats.clips_count}</div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>9:16 Shorts & 16:9</div>
         </div>
 
-        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
+        <div className="card" style={{ padding: '20px', background: '#ffffff', border: '1.5px solid #94a3b8', borderRadius: '6px' }}>
           <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Active Storage Used</div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#7c3aed', marginTop: '6px' }}>{stats.storage_used_gb} GB</div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>Auto-cleaned after 3 days</div>

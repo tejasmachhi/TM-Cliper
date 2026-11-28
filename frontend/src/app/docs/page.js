@@ -27,7 +27,7 @@ export default function DocumentationPage() {
       <div style={{
         background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.12) 0%, rgba(157, 78, 221, 0.12) 100%)',
         border: '1px solid rgba(0, 229, 255, 0.25)',
-        borderRadius: '16px',
+        borderRadius: '6px',
         padding: '32px',
         display: 'flex',
         justifyContent: 'space-between',
@@ -36,7 +36,7 @@ export default function DocumentationPage() {
         gap: '20px'
       }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(0, 229, 255, 0.15)', border: '1px solid #00e5ff', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 700, color: '#00e5ff', marginBottom: '10px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(0, 229, 255, 0.15)', border: '1px solid #00e5ff', padding: '4px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, color: '#00e5ff', marginBottom: '10px' }}>
             <BookOpen size={14} /> Official Documentation & User Guide
           </div>
           <h1 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
@@ -89,7 +89,7 @@ export default function DocumentationPage() {
             }
           ].map((item, idx) => (
             <div key={idx} style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #00e5ff, #9d4edd)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '14px', flexShrink: 0 }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'linear-gradient(135deg, #00e5ff, #9d4edd)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '14px', flexShrink: 0 }}>
                 {idx + 1}
               </div>
               <div style={{ flex: 1 }}>
@@ -120,37 +120,37 @@ export default function DocumentationPage() {
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#00e5ff', fontWeight: 700 }}>25% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Content Interest</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Detects climaxes, turning points, revelations, and story twists.</p>
             </div>
 
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#9d4edd', fontWeight: 700 }}>20% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Transcript Importance</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Identifies high-density statements, controversial takes, and epiphanies.</p>
             </div>
 
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#22c55e', fontWeight: 700 }}>15% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Visual Activity</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Measures rapid scene changes, camera movement, and on-screen action.</p>
             </div>
 
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#ff3366', fontWeight: 700 }}>15% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Audio & Speech Intensity</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Detects shout spikes, laughing, gasps, and excited vocal inflection.</p>
             </div>
 
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 700 }}>15% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Context Completeness</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Ensures clips never start or cut off mid-sentence.</p>
             </div>
 
-            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
               <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>10% WEIGHT</div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Audience Feedback</div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Analyzes real comment timestamps, viewer quotes, and reaction points.</p>
@@ -207,8 +207,8 @@ export default function DocumentationPage() {
           <p>
             TM AI Long Video Clipper features a custom design with glassmorphic cards, ambient glow borders, and real-time image previews for video clips.
           </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-input)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255, 170, 0, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-input)', padding: '14px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
+            <div style={{ width: '36px', height: '36px', borderRadius: '6px', background: 'rgba(255, 170, 0, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Sun size={20} color="#ffaa00" />
             </div>
             <div>
