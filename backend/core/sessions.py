@@ -15,6 +15,7 @@ try:
         SESSION_COOKIE_NAME,
         SESSION_TTL_DAYS,
         COOKIE_SECURE,
+        COOKIE_SAMESITE,
         SESSIONS_DIR,
     )
     from backend.database.session import get_db
@@ -25,6 +26,7 @@ except ImportError:
         SESSION_COOKIE_NAME,
         SESSION_TTL_DAYS,
         COOKIE_SECURE,
+        COOKIE_SAMESITE,
         SESSIONS_DIR,
     )
     from database.session import get_db
@@ -61,7 +63,7 @@ def set_session_cookie(response: Response, signed_cookie: str):
         key=SESSION_COOKIE_NAME,
         value=signed_cookie,
         httponly=True,
-        samesite="lax",
+        samesite=COOKIE_SAMESITE,
         secure=COOKIE_SECURE,
         max_age=SESSION_TTL_DAYS * 86400,
         path="/",

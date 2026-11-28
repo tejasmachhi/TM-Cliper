@@ -49,11 +49,13 @@ CORS_ORIGINS: List[str] = list(dict.fromkeys(
 ))
 if not CORS_ORIGINS:
     CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", r"^https://[a-zA-Z0-9-]+\.vercel\.app$")
 
 # Session & Storage Retention
 SESSION_COOKIE_NAME = os.getenv("SESSION_COOKIE_NAME", "tm_session")
 SESSION_TTL_DAYS = int(os.getenv("SESSION_TTL_DAYS", "7"))
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true" if APP_ENV == "production" and FRONTEND_URL.startswith("https://") else "false").lower() == "true"
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "none" if COOKIE_SECURE else "lax").lower()
 
 # Media Limits (free to use, protects server from unbounded consumption)
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "2048"))

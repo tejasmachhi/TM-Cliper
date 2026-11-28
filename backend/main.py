@@ -36,6 +36,7 @@ try:
         BASE_DIR,
         SESSIONS_DIR,
         CORS_ORIGINS,
+        CORS_ORIGIN_REGEX,
         MAX_UPLOAD_MB,
         MAX_VIDEO_DURATION_SEC,
         MAX_WATERMARK_MB,
@@ -90,6 +91,7 @@ except ImportError:
         BASE_DIR,
         SESSIONS_DIR,
         CORS_ORIGINS,
+        CORS_ORIGIN_REGEX,
         MAX_UPLOAD_MB,
         MAX_VIDEO_DURATION_SEC,
         MAX_WATERMARK_MB,
@@ -148,6 +150,7 @@ app = FastAPI(title="TM Clipper Studio API", version="3.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX or None,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
