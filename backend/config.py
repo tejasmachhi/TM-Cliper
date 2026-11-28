@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import List
 from dotenv import load_dotenv
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = Path(__file__).resolve().parent
+BASE_DIR = BACKEND_DIR.parent if (BACKEND_DIR.parent / "frontend").exists() else BACKEND_DIR
 
 load_dotenv(BACKEND_DIR / ".env", override=True)
 load_dotenv()
