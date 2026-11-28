@@ -1,19 +1,27 @@
 import os
-import uuid
+import re
 import json
+import uuid
+import shutil
+import base64
 import datetime
 import threading
 from pathlib import Path
-from typing import Optional, List
-from dotenv import load_dotenv
+from typing import Optional, List, Dict, Any
 
-load_dotenv()
-
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Header, BackgroundTasks
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    Form,
+    HTTPException,
+    Depends,
+    Query,
+    Request,
+)
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 import sys
@@ -24,320 +32,958 @@ if str(CURRENT_DIR.parent) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR.parent))
 
 try:
-    from backend.database.session import engine, Base, get_db, BASE_DIR, STORAGE_DIR, PROJECTS_DIR
-    from backend.database.models import (
-        User, Project, VideoMetadata, AnalysisJob, Transcript, DetectionEvent, Clip, Comment, Subscription, UsageRecord
+    from backend.config import (
+        BASE_DIR,
+        SESSIONS_DIR,
+        CORS_ORIGINS,
+        MAX_UPLOAD_MB,
+        MAX_VIDEO_DURATION_SEC,
+        MAX_WATERMARK_MB,
+        FFMPEG_EXE,
     )
-    from backend.core.auth import (
-        hash_password, verify_password, create_session_token, get_user_from_token, get_or_create_default_user
+    from backend.database.session import engine, Base, get_db, SessionLocal, run_safe_migrations
+    from backend.database.models import (
+        AnonymousSession,
+        Project,
+        VideoMetadata,
+        AnalysisJob,
+        Transcript,
+        Clip,
+        ExportJob,
+    )
+    from backend.core.sessions import (
+        get_or_create_session,
+        verify_project_owner,
+        verify_clip_owner,
+        cleanup_expired_sessions,
+        get_session_storage_dir,
+    )
+    from backend.core.security import (
+        validate_video_filename,
+        validate_image_filename,
+        safe_resolve_path,
+        check_rate_limit,
     )
     from backend.services.youtube_service import get_youtube_metadata, is_valid_youtube_url
-    from backend.services.ai_analyzer import generate_clip_candidates, classify_video_genre
+    from backend.services.media_source_service import (
+        acquire_youtube_source,
+        get_isolated_project_dirs,
+        SourceUnavailableError,
+    )
+    from backend.services.ai_analyzer import analyze_video_for_clips
     from backend.services.video_service import (
-        get_project_dirs, cut_clip, generate_thumbnail, create_synthetic_demo_clip, generate_project_zip
+        get_project_dirs,
+        probe_video_info,
+        render_video_segment,
+        generate_thumbnail,
+        generate_project_zip,
     )
-    from backend.engine.video_engine import download_youtube_video, get_file_duration
+    from backend.services.watermark_service import render_watermark_preview_frame
+    from backend.services.subtitle_service import (
+        is_local_stt_available,
+        write_cues_to_srt,
+    )
     from backend.routes.youtube import router as youtube_router
+    from backend.routes.social import router as social_router
 except ImportError:
-    from database.session import engine, Base, get_db, BASE_DIR, STORAGE_DIR, PROJECTS_DIR
-    from database.models import (
-        User, Project, VideoMetadata, AnalysisJob, Transcript, DetectionEvent, Clip, Comment, Subscription, UsageRecord
+    from config import (
+        BASE_DIR,
+        SESSIONS_DIR,
+        CORS_ORIGINS,
+        MAX_UPLOAD_MB,
+        MAX_VIDEO_DURATION_SEC,
+        MAX_WATERMARK_MB,
+        FFMPEG_EXE,
     )
-    from core.auth import (
-        hash_password, verify_password, create_session_token, get_user_from_token, get_or_create_default_user
+    from database.session import engine, Base, get_db, SessionLocal, run_safe_migrations
+    from database.models import (
+        AnonymousSession,
+        Project,
+        VideoMetadata,
+        AnalysisJob,
+        Transcript,
+        Clip,
+        ExportJob,
+    )
+    from core.sessions import (
+        get_or_create_session,
+        verify_project_owner,
+        verify_clip_owner,
+        cleanup_expired_sessions,
+        get_session_storage_dir,
+    )
+    from core.security import (
+        validate_video_filename,
+        validate_image_filename,
+        safe_resolve_path,
+        check_rate_limit,
     )
     from services.youtube_service import get_youtube_metadata, is_valid_youtube_url
-    from services.ai_analyzer import generate_clip_candidates, classify_video_genre
-    from services.video_service import (
-        get_project_dirs, cut_clip, generate_thumbnail, create_synthetic_demo_clip, generate_project_zip
+    from services.media_source_service import (
+        acquire_youtube_source,
+        get_isolated_project_dirs,
+        SourceUnavailableError,
     )
-    from engine.video_engine import download_youtube_video, get_file_duration
+    from services.ai_analyzer import analyze_video_for_clips
+    from services.video_service import (
+        get_project_dirs,
+        probe_video_info,
+        render_video_segment,
+        generate_thumbnail,
+        generate_project_zip,
+    )
+    from services.watermark_service import render_watermark_preview_frame
+    from services.subtitle_service import (
+        is_local_stt_available,
+        write_cues_to_srt,
+    )
     from routes.youtube import router as youtube_router
+    from routes.social import router as social_router
 
-# Create all database tables
 Base.metadata.create_all(bind=engine)
+run_safe_migrations()
 
-app = FastAPI(title="TM Cliper AI Studio API", version="2.0.0")
+app = FastAPI(title="TM Clipper Studio API", version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
-# Mount storage directory
-app.mount("/storage", StaticFiles(directory=str(STORAGE_DIR)), name="storage")
+# Mount modular social & YouTube routers
+app.include_router(youtube_router, prefix="/api/youtube", tags=["YouTube Integration"])
+app.include_router(social_router)
 
-# Dependency to get current user
-def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)) -> User:
-    token = None
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ")[1]
-    user = get_user_from_token(token, db)
-    if not user:
-        user = get_or_create_default_user(db)
-    return user
+# Concurrency cap for background FFmpeg processing
+_PROCESSING_SEMAPHORE = threading.Semaphore(2)
 
-# Pydantic Schemas
-class RegisterRequest(BaseModel):
-    name: str
-    email: str
-    password: str
 
-class LoginRequest(BaseModel):
-    email: str
-    password: str
+@app.on_event("startup")
+def on_startup():
+    db = SessionLocal()
+    try:
+        cleanup_expired_sessions(db)
+    except Exception:
+        pass
+    finally:
+        db.close()
 
+
+# ----------------- SCHEMAS -----------------
 class YouTubePreviewRequest(BaseModel):
     url: str
+
+
+class ManualClipSegment(BaseModel):
+    title: Optional[str] = None
+    start_time: float = Field(..., ge=0)
+    end_time: float = Field(..., gt=0)
+
+
+class SubtitleCue(BaseModel):
+    start: float = Field(..., ge=0)
+    end: float = Field(..., gt=0)
+    text: str
+
+
+class ProcessOptionsRequest(BaseModel):
+    mode: str = "ai_auto"  # ai_auto, manual, full_convert
+    aspect_ratio: str = "9:16"
+    resolution: str = "1080p"
+    crop_mode: str = "crop"  # crop, fit
+    num_clips: int = 5
+    target_duration: int = 30
+    min_duration: Optional[int] = None
+    max_duration: Optional[int] = None
+    manual_clips: Optional[List[ManualClipSegment]] = None
+    watermark: Optional[Dict[str, Any]] = None
+    text_overlay: Optional[Dict[str, Any]] = None
+    subtitle_style: Optional[Dict[str, Any]] = None
+    burn_subtitles: bool = False
+
 
 class CreateProjectRequest(BaseModel):
     project_name: Optional[str] = None
     source_url: Optional[str] = None
-    source_type: Optional[str] = "youtube"
+    source_type: str = "youtube"
     confirmed_rights: bool = True
-    aspect_ratio: Optional[str] = "9:16"
-    min_clips: Optional[int] = 6
-    target_duration: Optional[int] = 30
-    download_source: Optional[bool] = True
+    mode: str = "ai_auto"  # ai_auto, manual, full_convert, acquire_only
+    aspect_ratio: str = "9:16"
+    resolution: str = "1080p"
+    crop_mode: str = "crop"
+    num_clips: int = 5
+    target_duration: int = 30
+    min_duration: Optional[int] = None
+    max_duration: Optional[int] = None
+    manual_clips: Optional[List[ManualClipSegment]] = None
+    watermark: Optional[Dict[str, Any]] = None
+    text_overlay: Optional[Dict[str, Any]] = None
+    subtitle_style: Optional[Dict[str, Any]] = None
+    burn_subtitles: bool = False
+
+
+class UpdateProjectRequest(BaseModel):
+    project_name: Optional[str] = None
+
 
 class UpdateClipRequest(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
 
-# ----------------- AUTHENTICATION -----------------
-@app.post("/api/auth/register")
-def register(req: RegisterRequest, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == req.email.lower()).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="User with this email already exists")
-    
-    user_id = f"usr-{uuid.uuid4().hex[:8]}"
-    user = User(
-        id=user_id,
-        name=req.name,
-        email=req.email.lower(),
-        password_hash=hash_password(req.password),
-        subscription_plan="FREE",
-        credits=60,
-        is_admin=False
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
 
-    token = create_session_token(user.id)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "plan": user.subscription_plan, "credits": user.credits}}
+class BatchDeleteRequest(BaseModel):
+    clip_ids: List[str]
 
-@app.post("/api/auth/login")
-def login(req: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == req.email.lower()).first()
-    if not user or not verify_password(req.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    
-    token = create_session_token(user.id)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "plan": user.subscription_plan, "credits": user.credits, "is_admin": user.is_admin}}
 
-@app.get("/api/auth/me")
-def get_me(user: User = Depends(get_current_user)):
+class CustomizeRequest(BaseModel):
+    clip_ids: Optional[List[str]] = None
+    project_id: Optional[str] = None
+    aspect_ratio: str = "9:16"
+    resolution: str = "1080p"
+    crop_mode: str = "crop"
+    watermark: Optional[Dict[str, Any]] = None
+    text_overlay: Optional[Dict[str, Any]] = None
+    subtitle_style: Optional[Dict[str, Any]] = None
+    burn_subtitles: bool = False
+
+
+class WatermarkPreviewRequest(BaseModel):
+    project_id: Optional[str] = None
+    clip_id: Optional[str] = None
+    timestamp_sec: float = 1.0
+    aspect_ratio: str = "9:16"
+    resolution: str = "720p"
+    crop_mode: str = "crop"
+    watermark: Optional[Dict[str, Any]] = None
+    text_overlay: Optional[Dict[str, Any]] = None
+
+
+class ExportRequest(BaseModel):
+    project_id: Optional[str] = None
+    clip_ids: Optional[List[str]] = None
+    export_type: str = "zip"  # zip
+
+
+def _resolve_watermark_logo_path(session: AnonymousSession, watermark: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if not watermark:
+        return watermark
+    wm = dict(watermark)
+    logo_id = wm.get("logo_id")
+    if logo_id and wm.get("type") == "image":
+        wm_dir = get_session_storage_dir(session.id) / "watermarks"
+        for f in wm_dir.iterdir() if wm_dir.exists() else []:
+            if f.stem == logo_id:
+                wm["logo_path"] = str(f.resolve())
+                break
+    return wm
+
+
+# ----------------- SESSION & SETTINGS -----------------
+@app.get("/api/session")
+def get_session_info(session: AnonymousSession = Depends(get_or_create_session)):
+    prefs = {}
+    try:
+        prefs = json.loads(session.preferences_json or "{}")
+    except Exception:
+        pass
     return {
-        "id": user.id,
-        "name": user.name,
-        "email": user.email,
-        "subscription_plan": user.subscription_plan,
-        "credits": user.credits,
-        "is_admin": user.is_admin
+        "session_id": session.id,
+        "expires_at": session.expires_at.isoformat(),
+        "preferences": prefs,
     }
 
-# ----------------- STEP 1 & 2: YOUTUBE PREVIEW -----------------
-@app.post("/api/youtube/preview")
-def preview_youtube(req: YouTubePreviewRequest):
-    if not is_valid_youtube_url(req.url):
-        raise HTTPException(status_code=400, detail="Invalid YouTube URL. Please provide a valid YouTube watch or shorts URL.")
-    
-    meta = get_youtube_metadata(req.url)
-    return {"status": "success", "metadata": meta}
 
-# ----------------- STEP 3 & 4: CREATE PROJECT & START AI ANALYSIS -----------------
-def background_analysis_task(project_id: str, options: dict):
-    from backend.database.session import SessionLocal
-    db = SessionLocal()
+@app.get("/api/settings")
+def get_settings(session: AnonymousSession = Depends(get_or_create_session)):
+    defaults = {
+        "default_clips": 5,
+        "default_aspect_ratio": "9:16",
+        "default_resolution": "1080p",
+        "default_crop_mode": "crop",
+        "default_watermark": {
+            "enabled": False,
+            "type": "text",
+            "text": "",
+            "position": "bottom-right",
+            "opacity": 0.65,
+            "size": 24,
+            "margin": 24,
+            "color": "#ffffff",
+        },
+    }
     try:
-        project = db.query(Project).filter(Project.id == project_id).first()
-        if not project:
-            return
-        
-        job = db.query(AnalysisJob).filter(AnalysisJob.project_id == project_id).first()
-        dirs = get_project_dirs(project_id)
+        stored = json.loads(session.preferences_json or "{}")
+        defaults.update(stored)
+    except Exception:
+        pass
+    return {"status": "success", "settings": defaults}
 
-        # Stage 1: Validation
-        job.job_status = "processing"
-        job.progress = 15
-        job.current_stage = "Validating authorized source media"
-        db.commit()
 
-        # Download media if requested and not already on disk
-        source_media_path = None
-        if project.video_filepath and os.path.exists(BASE_DIR / project.video_filepath):
-            source_media_path = str(BASE_DIR / project.video_filepath)
-        elif project.source_url and options.get("download_source", True):
-            try:
-                job.current_stage = "Obtaining authorized media stream"
-                job.progress = 25
-                db.commit()
-                rec = download_youtube_video(project.source_url, "General")
-                source_media_path = str(BASE_DIR / rec["filepath"])
-                project.video_filepath = rec["filepath"]
-                project.video_duration = rec["duration_sec"]
-                db.commit()
-            except Exception as dl_err:
-                print(f"Direct media download warning: {dl_err}")
+@app.post("/api/settings")
+def update_settings(
+    payload: Dict[str, Any],
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    current = {}
+    try:
+        current = json.loads(session.preferences_json or "{}")
+    except Exception:
+        pass
+    current.update(payload)
+    session.preferences_json = json.dumps(current)
+    db.commit()
+    return {"status": "success", "settings": current}
 
-        # Stage 2: Audio & Transcript Analysis
-        job.progress = 40
-        job.current_stage = "Extracting audio signals & transcribing speech"
-        db.commit()
 
-        # Stage 3: Visual & Scene Detection
-        job.progress = 60
-        job.current_stage = "Analyzing scene changes, pacing & emotional intensity"
-        db.commit()
+@app.get("/api/system/status")
+def get_system_status(
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    total_projects = db.query(Project).filter(Project.session_id == session.id).count()
+    total_clips = db.query(Clip).filter(Clip.session_id == session.id).count()
+    completed_projects = db.query(Project).filter(
+        Project.session_id == session.id, Project.status == "completed"
+    ).count()
 
-        # Stage 4: Engagement Scoring & 6+ Clip Selection
-        job.progress = 75
-        job.current_stage = "Computing engagement scores (Content 25%, Transcript 20%, Visual 15%, Audio 15%, Context 15%, Audience 10%)"
-        db.commit()
+    sess_dir = get_session_storage_dir(session.id)
+    total_bytes = 0
+    for root, _, files in os.walk(sess_dir):
+        for f in files:
+            fp = os.path.join(root, f)
+            if not os.path.islink(fp):
+                total_bytes += os.path.getsize(fp)
 
-        min_clips = int(options.get("min_clips", 6))
-        target_duration = int(options.get("target_duration", 30))
-        aspect_ratio = options.get("aspect_ratio", "9:16")
+    return {
+        "status": "online",
+        "capabilities": {
+            "ffmpeg_available": bool(FFMPEG_EXE),
+            "local_stt_available": is_local_stt_available(),
+            "max_upload_mb": MAX_UPLOAD_MB,
+            "max_video_duration_sec": MAX_VIDEO_DURATION_SEC,
+        },
+        "stats": {
+            "projects_count": total_projects,
+            "clips_count": total_clips,
+            "completed_projects": completed_projects,
+            "storage_used_mb": round(total_bytes / (1024 * 1024), 2),
+        },
+    }
 
-        meta = project.metadata_rel
-        timestamps = []
-        if meta and meta.metadata_json:
-            try:
-                m_data = json.loads(meta.metadata_json)
-                timestamps = m_data.get("description_timestamps", [])
-            except Exception:
-                pass
 
-        candidates = generate_clip_candidates(
-            video_title=project.video_title or project.project_name,
-            video_duration=project.video_duration or 600,
-            category="General",
-            min_clips=min_clips,
-            target_duration=target_duration,
-            aspect_ratio=aspect_ratio,
-            timestamps_from_comments=timestamps
+# ----------------- VIDEO INGESTION & PREVIEW -----------------
+@app.post("/api/youtube/preview")
+def preview_youtube(req: YouTubePreviewRequest, request: Request):
+    check_rate_limit(request, "yt_preview", max_requests=30, window_sec=60)
+    if not is_valid_youtube_url(req.url):
+        raise HTTPException(status_code=400, detail="Please enter a valid supported YouTube video URL.")
+    try:
+        meta = get_youtube_metadata(req.url)
+        return {"status": "success", "metadata": meta}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not retrieve metadata for this URL. You can upload your original video file instead.",
         )
 
-        # Stage 5: FFmpeg Generation & Smart Vertical Crop
-        job.progress = 85
-        job.current_stage = "Rendering high-definition clips with FFmpeg & smart crop"
-        db.commit()
 
-        for idx, cand in enumerate(candidates):
-            clip_id = f"clp-{uuid.uuid4().hex[:8]}"
-            clip_name = f"clip_{idx+1:02d}.mp4"
-            thumb_name = f"clip_{idx+1:02d}.jpg"
+@app.post("/api/videos/preview")
+def preview_uploaded_or_project_video(
+    project_id: str = Form(...),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    if not project.video_filepath:
+        raise HTTPException(status_code=404, detail="No source video file available for this project.")
+    fp = safe_resolve_path(project.video_filepath)
+    info = probe_video_info(str(fp))
+    return {
+        "status": "success",
+        "project_id": project.id,
+        "video_info": info,
+        "source_url": f"/api/projects/{project.id}/source",
+    }
 
-            clip_file_path = dirs["clips"] / clip_name
-            thumb_file_path = dirs["thumbnails"] / thumb_name
 
-            # Generate real video cut or synthetic high quality cut
-            if source_media_path and os.path.exists(source_media_path):
-                cut_clip(source_media_path, str(clip_file_path), cand["start_time"], cand["duration"], aspect_ratio)
-                generate_thumbnail(str(clip_file_path), str(thumb_file_path))
+async def _save_uploaded_video(
+    file: UploadFile,
+    session: AnonymousSession,
+    project_name: Optional[str],
+    db: Session,
+) -> Project:
+    safe_name = validate_video_filename(file.filename or "uploaded_video.mp4")
+    proj_id = f"prj-{uuid.uuid4().hex[:8]}"
+    dirs = get_isolated_project_dirs(session.id, proj_id)
+    dest_path = dirs["source"] / safe_name
+
+    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
+    written = 0
+    try:
+        with open(dest_path, "wb") as out_f:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    out_f.close()
+                    shutil.rmtree(dirs["root"], ignore_errors=True)
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File exceeds the maximum upload size of {MAX_UPLOAD_MB} MB.",
+                    )
+                out_f.write(chunk)
+    except HTTPException:
+        raise
+    except Exception:
+        shutil.rmtree(dirs["root"], ignore_errors=True)
+        raise HTTPException(status_code=500, detail="Failed to store uploaded video.")
+
+    info = probe_video_info(str(dest_path))
+    duration = int(info.get("duration_sec") or 0)
+    if duration <= 0:
+        shutil.rmtree(dirs["root"], ignore_errors=True)
+        raise HTTPException(status_code=400, detail="This video format is not supported or the file is unreadable.")
+    if duration > MAX_VIDEO_DURATION_SEC:
+        shutil.rmtree(dirs["root"], ignore_errors=True)
+        raise HTTPException(
+            status_code=400,
+            detail=f"Video duration exceeds the {MAX_VIDEO_DURATION_SEC // 60}-minute limit.",
+        )
+
+    thumb_path = dirs["thumbnails"] / "source_thumb.jpg"
+    generate_thumbnail(str(dest_path), str(thumb_path), seek_sec=min(2.0, duration * 0.25))
+
+    rel_video = os.path.relpath(dest_path, BASE_DIR).replace("\\", "/")
+    rel_thumb = os.path.relpath(thumb_path, BASE_DIR).replace("\\", "/") if thumb_path.exists() else None
+
+    project = Project(
+        id=proj_id,
+        session_id=session.id,
+        project_name=project_name or Path(safe_name).stem,
+        source_type="upload",
+        creation_mode="ai_auto",
+        video_title=project_name or safe_name,
+        video_duration=duration,
+        video_thumbnail=rel_thumb,
+        video_filepath=rel_video,
+        source_available=True,
+        source_reason="User-uploaded video file ready.",
+        status="ready",
+    )
+    db.add(project)
+
+    v_meta = VideoMetadata(
+        id=f"vm-{uuid.uuid4().hex[:8]}",
+        project_id=proj_id,
+        channel_name="Uploaded Video",
+        metadata_json=json.dumps({
+            "width": info["width"],
+            "height": info["height"],
+            "fps": info["fps"],
+            "has_audio": info["has_audio"],
+            "file_size_mb": round(written / (1024 * 1024), 2),
+        }),
+    )
+    db.add(v_meta)
+
+    job = AnalysisJob(
+        id=f"job-{uuid.uuid4().hex[:8]}",
+        project_id=proj_id,
+        session_id=session.id,
+        job_status="READY",
+        progress=0,
+        current_stage="Source video uploaded and ready",
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(project)
+    return project
+
+
+@app.post("/api/videos/upload")
+async def upload_video(
+    request: Request,
+    file: UploadFile = File(...),
+    project_name: Optional[str] = Form(None),
+    auto_process: bool = Form(False),
+    mode: str = Form("ai_auto"),
+    aspect_ratio: str = Form("9:16"),
+    resolution: str = Form("1080p"),
+    crop_mode: str = Form("crop"),
+    num_clips: int = Form(5),
+    target_duration: int = Form(30),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    check_rate_limit(request, "upload", max_requests=20, window_sec=60)
+    project = await _save_uploaded_video(file, session, project_name, db)
+
+    if auto_process:
+        opts = {
+            "mode": mode,
+            "aspect_ratio": aspect_ratio,
+            "resolution": resolution,
+            "crop_mode": crop_mode,
+            "num_clips": num_clips,
+            "target_duration": target_duration,
+        }
+        _launch_processing_thread(project.id, session.id, opts, db)
+
+    return {
+        "status": "success",
+        "project_id": project.id,
+        "video_duration": project.video_duration,
+        "video_title": project.video_title,
+        "source_available": True,
+        "source_url": f"/api/projects/{project.id}/source",
+        "thumbnail_url": f"/api/projects/{project.id}/thumbnail",
+    }
+
+
+@app.post("/api/projects/upload")
+async def upload_video_legacy_alias(
+    request: Request,
+    file: UploadFile = File(...),
+    project_name: Optional[str] = Form(None),
+    aspect_ratio: str = Form("9:16"),
+    min_clips: int = Form(5),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    return await upload_video(
+        request=request,
+        file=file,
+        project_name=project_name,
+        auto_process=True,
+        mode="ai_auto",
+        aspect_ratio=aspect_ratio,
+        resolution="1080p",
+        crop_mode="crop",
+        num_clips=min_clips,
+        target_duration=30,
+        session=session,
+        db=db,
+    )
+
+
+# ----------------- BACKGROUND VIDEO PROCESSING PIPELINE -----------------
+def _is_job_cancelled(db: Session, job_id: str) -> bool:
+    db.expire_all()
+    job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
+    return bool(job and job.cancelled)
+
+
+def background_processing_task(project_id: str, session_id: str, options: Dict[str, Any]):
+    with _PROCESSING_SEMAPHORE:
+        db = SessionLocal()
+        try:
+            project = db.query(Project).filter(Project.id == project_id, Project.session_id == session_id).first()
+            if not project:
+                return
+            job = db.query(AnalysisJob).filter(AnalysisJob.project_id == project_id).first()
+            if not job:
+                return
+
+            dirs = get_isolated_project_dirs(session_id, project_id)
+            mode = options.get("mode", "ai_auto")
+            aspect_ratio = options.get("aspect_ratio", "9:16")
+            resolution = options.get("resolution", "1080p")
+            crop_mode = options.get("crop_mode", "crop")
+            watermark = options.get("watermark")
+            text_overlay = options.get("text_overlay")
+            subtitle_style = options.get("subtitle_style")
+            burn_subtitles = bool(options.get("burn_subtitles", False))
+
+            # 1. VALIDATING
+            job.job_status = "VALIDATING"
+            job.progress = 8
+            job.current_stage = "Validating video source..."
+            job.error_message = None
+            project.status = "processing"
+            db.commit()
+
+            if _is_job_cancelled(db, job.id):
+                job.job_status = "CANCELLED"
+                project.status = "cancelled"
+                db.commit()
+                return
+
+            source_media_path = None
+            if project.video_filepath:
+                cand_path = BASE_DIR / project.video_filepath
+                if cand_path.exists():
+                    source_media_path = str(cand_path)
+
+            # 2. DOWNLOADING (only if source not yet local and URL is provided)
+            if not source_media_path and project.source_url:
+                job.job_status = "DOWNLOADING"
+                job.progress = 15
+                job.current_stage = "Acquiring authorized source video..."
+                db.commit()
+
+                def _dl_progress(pct: int):
+                    # Update DB every ~15%
+                    if pct % 15 == 0:
+                        try:
+                            j = db.query(AnalysisJob).filter(AnalysisJob.id == job.id).first()
+                            if j:
+                                j.progress = 15 + int(pct * 0.25)
+                                db.commit()
+                        except Exception:
+                            pass
+
+                try:
+                    dl_res = acquire_youtube_source(project.source_url, session_id, project_id, progress_callback=_dl_progress)
+                    source_media_path = dl_res["abs_path"]
+                    project.video_filepath = dl_res["filepath"]
+                    project.source_available = True
+                    project.source_reason = "Source video acquired."
+                    if dl_res.get("duration_sec"):
+                        project.video_duration = dl_res["duration_sec"]
+
+                    # Store imported captions into Transcript table if available
+                    cues = dl_res.get("subtitle_cues") or []
+                    if cues:
+                        db.query(Transcript).filter(Transcript.project_id == project.id).delete()
+                        for c in cues:
+                            db.add(Transcript(
+                                id=f"tr-{uuid.uuid4().hex[:10]}",
+                                project_id=project.id,
+                                start_time=c["start"],
+                                end_time=c["end"],
+                                text=c["text"],
+                            ))
+                    db.commit()
+                except SourceUnavailableError as sue:
+                    project.source_available = False
+                    project.source_reason = str(sue)
+                    project.status = "source_unavailable"
+                    job.job_status = "FAILED"
+                    job.error_message = str(sue)
+                    job.current_stage = "Source unavailable — upload original video instead"
+                    db.commit()
+                    return
+
+            if not source_media_path or not os.path.exists(source_media_path):
+                job.job_status = "FAILED"
+                job.error_message = "No source video file is available. Please upload your original video file."
+                job.current_stage = "Missing source video"
+                project.status = "failed"
+                db.commit()
+                return
+
+            if mode == "acquire_only":
+                info = probe_video_info(source_media_path)
+                project.video_duration = info.get("duration_sec") or project.video_duration
+                project.status = "ready"
+                job.job_status = "COMPLETED"
+                job.progress = 100
+                job.current_stage = "Source video ready for clipping or conversion"
+                job.completed_at = datetime.datetime.utcnow()
+                db.commit()
+                return
+
+            if _is_job_cancelled(db, job.id):
+                job.job_status = "CANCELLED"
+                project.status = "cancelled"
+                db.commit()
+                return
+
+            # Probe accurate source info
+            src_info = probe_video_info(source_media_path)
+            duration = int(src_info.get("duration_sec") or project.video_duration or 0)
+            if duration <= 0:
+                raise RuntimeError("Could not read valid video duration from source file.")
+            project.video_duration = duration
+            db.commit()
+
+            # Load transcript cues if any exist
+            transcript_rows = db.query(Transcript).filter(Transcript.project_id == project.id).order_by(Transcript.start_time.asc()).all()
+            cues = [{"start": t.start_time, "end": t.end_time, "text": t.text} for t in transcript_rows]
+
+            # Build segments depending on selected creation mode
+            segments: List[Dict[str, Any]] = []
+            if mode == "full_convert":
+                job.job_status = "GENERATING_CLIPS"
+                job.progress = 45
+                job.current_stage = "Preparing full-length video conversion..."
+                db.commit()
+                segments = [{
+                    "clip_number": 1,
+                    "title": f"{project.video_title or project.project_name} ({aspect_ratio})",
+                    "description": f"Full-length conversion ({duration}s) in {aspect_ratio} ({resolution}).",
+                    "category": "Full Conversion",
+                    "start_time": 0.0,
+                    "end_time": float(duration),
+                    "duration": duration,
+                    "engagement_score": 0,
+                    "selection_reason": "Full-length video conversion preserving original duration and audio sync.",
+                    "output_format": aspect_ratio,
+                }]
+            elif mode == "manual":
+                manual_list = options.get("manual_clips") or []
+                if not manual_list:
+                    raise RuntimeError("No manual clip timestamps were provided.")
+                job.job_status = "GENERATING_CLIPS"
+                job.progress = 45
+                job.current_stage = f"Preparing {len(manual_list)} manual clip segment(s)..."
+                db.commit()
+                for idx, mc in enumerate(manual_list):
+                    s_t = max(0.0, float(mc["start_time"]))
+                    e_t = min(float(duration), float(mc["end_time"]))
+                    if e_t <= s_t:
+                        continue
+                    segments.append({
+                        "clip_number": idx + 1,
+                        "title": (mc.get("title") or "").strip() or f"Manual Clip #{idx + 1}",
+                        "description": f"Custom trimmed segment ({s_t:.1f}s – {e_t:.1f}s).",
+                        "category": "Manual",
+                        "start_time": s_t,
+                        "end_time": e_t,
+                        "duration": max(1, int(round(e_t - s_t))),
+                        "engagement_score": 0,
+                        "selection_reason": f"Manually selected from {s_t:.1f}s to {e_t:.1f}s.",
+                        "output_format": aspect_ratio,
+                    })
+                if not segments:
+                    raise RuntimeError("Manual clip start/end times were invalid.")
             else:
-                create_synthetic_demo_clip(str(clip_file_path), cand["duration"], cand["title"], aspect_ratio)
-                generate_thumbnail(str(clip_file_path), str(thumb_file_path))
+                # mode == "ai_auto"
+                job.job_status = "ANALYZING"
+                job.progress = 42
+                job.current_stage = "Analyzing audio energy, scene changes, and transcript cues..."
+                db.commit()
 
-            rel_clip = os.path.relpath(clip_file_path, BASE_DIR).replace("\\", "/")
-            rel_thumb = os.path.relpath(thumb_file_path, BASE_DIR).replace("\\", "/")
+                meta = project.metadata_rel
+                chapters = []
+                has_real_audience = False
+                if meta and meta.metadata_json:
+                    try:
+                        m_data = json.loads(meta.metadata_json)
+                        chapters = (m_data.get("chapters") or []) + (m_data.get("description_timestamps") or [])
+                        has_real_audience = bool(chapters or (meta.view_count and meta.view_count > 0))
+                    except Exception:
+                        pass
 
-            db_clip = Clip(
-                id=clip_id,
-                project_id=project.id,
-                user_id=project.user_id,
-                clip_number=cand["clip_number"],
-                title=cand["title"],
-                description=cand["description"],
-                start_time=cand["start_time"],
-                end_time=cand["end_time"],
-                duration=cand["duration"],
-                engagement_score=cand["engagement_score"],
-                category=cand["category"],
-                selection_reason=cand["selection_reason"],
-                output_format=cand["output_format"],
-                file_path=rel_clip,
-                thumbnail_path=rel_thumb,
-                status="ready"
+                analysis = analyze_video_for_clips(
+                    video_path=source_media_path,
+                    temp_dir=str(dirs["root"]),
+                    video_title=project.video_title or project.project_name,
+                    video_duration=duration,
+                    category="General",
+                    num_clips=int(options.get("num_clips", 5)),
+                    target_duration=int(options.get("target_duration", 30)),
+                    min_duration=options.get("min_duration"),
+                    max_duration=options.get("max_duration"),
+                    aspect_ratio=aspect_ratio,
+                    transcript_cues=cues,
+                    chapters_or_timestamps=chapters,
+                    has_real_audience_data=has_real_audience,
+                )
+                segments = analysis["candidates"]
+
+            if _is_job_cancelled(db, job.id):
+                job.job_status = "CANCELLED"
+                project.status = "cancelled"
+                db.commit()
+                return
+
+            # Render each segment with FFmpeg
+            has_overlay = bool(
+                (watermark and watermark.get("enabled"))
+                or (text_overlay and text_overlay.get("enabled"))
+                or burn_subtitles
             )
-            db.add(db_clip)
+            total_segs = len(segments)
+            for idx, seg in enumerate(segments):
+                if _is_job_cancelled(db, job.id):
+                    job.job_status = "CANCELLED"
+                    project.status = "cancelled"
+                    db.commit()
+                    return
 
-        # Generate pre-packaged ZIP archive for one-click full download
-        generate_project_zip(project.id, project.project_name)
+                job.job_status = "APPLYING_WATERMARK" if has_overlay else "GENERATING_CLIPS"
+                job.progress = 55 + int((idx / max(1, total_segs)) * 35)
+                job.current_stage = f"Rendering output {idx + 1} of {total_segs} with FFmpeg..."
+                db.commit()
 
-        # Complete Job
-        job.progress = 100
-        job.job_status = "completed"
-        job.current_stage = f"Successfully generated {len(candidates)} AI highlight clips"
-        job.completed_at = datetime.datetime.utcnow()
-        project.status = "completed"
-        db.commit()
+                clip_id = f"clp-{uuid.uuid4().hex[:8]}"
+                clip_file_path = dirs["clips"] / f"{clip_id}.mp4"
+                thumb_file_path = dirs["thumbnails"] / f"{clip_id}.jpg"
 
-    except Exception as e:
-        print(f"Error in background analysis task: {e}")
-        if 'job' in locals() and job:
-            job.job_status = "failed"
-            job.error_message = str(e)
-            job.current_stage = "Analysis failed"
-        if 'project' in locals() and project:
-            project.status = "failed"
-        db.commit()
-    finally:
-        db.close()
+                srt_file_path = None
+                if burn_subtitles and cues:
+                    cand_srt = str(dirs["subtitles"] / f"{clip_id}.srt")
+                    start_offset = 0.0 if mode == "full_convert" else seg["start_time"]
+                    clip_dur_limit = None if mode == "full_convert" else (seg["end_time"] - seg["start_time"])
+                    if write_cues_to_srt(cues, cand_srt, clip_offset=start_offset, clip_duration=clip_dur_limit):
+                        srt_file_path = cand_srt
 
+                render_info = render_video_segment(
+                    source_path=source_media_path,
+                    output_path=str(clip_file_path),
+                    start_sec=None if mode == "full_convert" else seg["start_time"],
+                    duration_sec=None if mode == "full_convert" else max(1.0, seg["end_time"] - seg["start_time"]),
+                    aspect_ratio=aspect_ratio,
+                    resolution=resolution,
+                    crop_mode=crop_mode,
+                    watermark=watermark,
+                    text_overlay=text_overlay,
+                    subtitle_srt_path=srt_file_path,
+                    subtitle_style=subtitle_style,
+                )
+                generate_thumbnail(str(clip_file_path), str(thumb_file_path), seek_sec=min(1.5, seg["duration"] * 0.25))
+
+                rel_clip = os.path.relpath(clip_file_path, BASE_DIR).replace("\\", "/")
+                rel_thumb = os.path.relpath(thumb_file_path, BASE_DIR).replace("\\", "/") if thumb_file_path.exists() else None
+
+                db_clip = Clip(
+                    id=clip_id,
+                    project_id=project.id,
+                    session_id=session_id,
+                    clip_number=seg["clip_number"],
+                    title=seg["title"],
+                    description=seg["description"],
+                    start_time=seg["start_time"],
+                    end_time=seg["end_time"],
+                    duration=seg["duration"],
+                    engagement_score=seg["engagement_score"],
+                    category=seg["category"],
+                    selection_reason=seg["selection_reason"],
+                    output_format=aspect_ratio,
+                    resolution=render_info["actual_resolution"],
+                    customization_json=json.dumps({
+                        "crop_mode": crop_mode,
+                        "width": render_info["width"],
+                        "height": render_info["height"],
+                        "was_capped": render_info["was_capped"],
+                        "watermark": watermark or {},
+                        "text_overlay": text_overlay or {},
+                        "burn_subtitles": burn_subtitles,
+                    }),
+                    file_path=rel_clip,
+                    thumbnail_path=rel_thumb,
+                    status="ready",
+                )
+                db.add(db_clip)
+                db.commit()
+
+            # Package ZIP
+            job.job_status = "EXPORTING"
+            job.progress = 94
+            job.current_stage = "Packaging ZIP archive..."
+            db.commit()
+            generate_project_zip(project.id, project.project_name, session_id=session_id)
+
+            job.job_status = "COMPLETED"
+            job.progress = 100
+            job.current_stage = f"Completed — {total_segs} video output(s) ready"
+            job.completed_at = datetime.datetime.utcnow()
+            project.status = "completed"
+            db.commit()
+
+        except Exception as exc:
+            print(f"Processing error on project {project_id}: {exc}")
+            try:
+                j = db.query(AnalysisJob).filter(AnalysisJob.project_id == project_id).first()
+                p = db.query(Project).filter(Project.id == project_id).first()
+                if j:
+                    j.job_status = "FAILED"
+                    j.error_message = "Video processing failed. Please check your source file and settings and try again."
+                    j.current_stage = "Processing failed"
+                if p:
+                    p.status = "failed"
+                db.commit()
+            except Exception:
+                pass
+        finally:
+            db.close()
+
+
+def _launch_processing_thread(project_id: str, session_id: str, options: Dict[str, Any], db: Session):
+    job = db.query(AnalysisJob).filter(AnalysisJob.project_id == project_id).first()
+    if not job:
+        job = AnalysisJob(
+            id=f"job-{uuid.uuid4().hex[:8]}",
+            project_id=project_id,
+            session_id=session_id,
+        )
+        db.add(job)
+    job.job_status = "QUEUED"
+    job.progress = 3
+    job.cancelled = False
+    job.error_message = None
+    job.current_stage = "Queued for processing"
+    db.commit()
+
+    threading.Thread(
+        target=background_processing_task,
+        args=(project_id, session_id, options),
+        daemon=True,
+    ).start()
+
+
+# ----------------- PROJECT ENDPOINTS -----------------
 @app.post("/api/projects/create")
-def create_project(req: CreateProjectRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_project(
+    req: CreateProjectRequest,
+    request: Request,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    check_rate_limit(request, "create_proj", max_requests=25, window_sec=60)
     if not req.confirmed_rights:
-        raise HTTPException(status_code=400, detail="You must confirm you have authorization to process this video.")
+        raise HTTPException(status_code=400, detail="Please confirm you have authorization to process this video.")
 
-    # Retrieve metadata if YouTube
-    title = req.project_name or "New Project"
-    duration = 600
+    title = req.project_name or "Untitled Video Project"
+    duration = 0
     thumb = None
-    channel = "Unknown"
+    channel = ""
     views, likes, comments = 0, 0, 0
-    raw_meta = {}
+    raw_meta: Dict[str, Any] = {}
+    can_acquire = False
+    avail_reason = ""
 
-    if req.source_url and is_valid_youtube_url(req.source_url):
+    if req.source_url:
+        if not is_valid_youtube_url(req.source_url):
+            raise HTTPException(status_code=400, detail="Please enter a valid supported YouTube video URL.")
         raw_meta = get_youtube_metadata(req.source_url)
-        title = raw_meta.get("title") or title
-        duration = raw_meta.get("duration") or 600
+        title = req.project_name or raw_meta.get("title") or title
+        duration = int(raw_meta.get("duration") or 0)
         thumb = raw_meta.get("thumbnail")
         channel = raw_meta.get("channel_name", "")
-        views = raw_meta.get("view_count", 0)
-        likes = raw_meta.get("like_count", 0)
-        comments = raw_meta.get("comment_count", 0)
+        views = int(raw_meta.get("view_count") or 0)
+        likes = int(raw_meta.get("like_count") or 0)
+        comments = int(raw_meta.get("comment_count") or 0)
+        can_acquire = bool(raw_meta.get("can_acquire_direct"))
+        avail_reason = raw_meta.get("availability_reason", "")
 
     proj_id = f"prj-{uuid.uuid4().hex[:8]}"
     project = Project(
         id=proj_id,
-        user_id=user.id,
+        session_id=session.id,
         project_name=title,
         source_url=req.source_url,
         source_type=req.source_type or "youtube",
+        creation_mode=req.mode,
         video_title=title,
         video_duration=duration,
         video_thumbnail=thumb,
-        status="queued"
+        source_available=can_acquire,
+        source_reason=avail_reason,
+        settings_json=json.dumps(req.model_dump()),
+        status="queued",
     )
     db.add(project)
 
-    # Save Video Metadata
     v_meta = VideoMetadata(
         id=f"vm-{uuid.uuid4().hex[:8]}",
         project_id=proj_id,
@@ -345,433 +991,682 @@ def create_project(req: CreateProjectRequest, user: User = Depends(get_current_u
         like_count=likes,
         comment_count=comments,
         channel_name=channel,
-        metadata_json=json.dumps(raw_meta)
+        metadata_json=json.dumps(raw_meta),
     )
     db.add(v_meta)
 
-    # Save Initial Analysis Job
-    job = AnalysisJob(
-        id=f"job-{uuid.uuid4().hex[:8]}",
-        project_id=proj_id,
-        job_status="queued",
-        progress=5,
-        current_stage="Queueing AI analysis job"
-    )
-    db.add(job)
-
-    # Unlimited 100% Free Processing
-    usage_min = max(1, duration // 60)
-    user.credits = 999999
-    user.subscription_plan = "FREE_UNLIMITED"
-    usage = UsageRecord(
-        id=f"usg-{uuid.uuid4().hex[:8]}",
-        user_id=user.id,
-        project_id=proj_id,
-        processing_minutes=float(usage_min),
-        credits_used=usage_min
-    )
-    db.add(usage)
-    db.commit()
-
-    # Save metadata JSON file into local project folder per specification
-    dirs = get_project_dirs(proj_id)
+    dirs = get_isolated_project_dirs(session.id, proj_id)
     with open(dirs["root"] / "source_metadata.json", "w", encoding="utf-8") as f:
         json.dump(raw_meta, f, indent=2)
 
-    # Launch background thread
-    threading.Thread(
-        target=background_analysis_task,
-        args=(proj_id, req.model_dump()),
-        daemon=True
-    ).start()
+    opts = req.model_dump()
+    opts["watermark"] = _resolve_watermark_logo_path(session, opts.get("watermark"))
+    _launch_processing_thread(proj_id, session.id, opts, db)
 
-    return {
-        "status": "success",
-        "project_id": proj_id,
-        "message": "AI Video Analysis started successfully."
-    }
+    return {"status": "success", "project_id": proj_id, "message": "Project created and queued."}
 
-@app.post("/api/projects/upload")
-async def upload_video_project(
-    file: UploadFile = File(...),
-    project_name: Optional[str] = Form(None),
-    aspect_ratio: str = Form("9:16"),
-    min_clips: int = Form(6),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+
+@app.post("/api/projects/{project_id}/process")
+def process_existing_project(
+    project_id: str,
+    req: ProcessOptionsRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
 ):
-    proj_id = f"prj-{uuid.uuid4().hex[:8]}"
-    dirs = get_project_dirs(proj_id)
-    dest_path = dirs["root"] / file.filename
-
-    with open(dest_path, "wb") as buffer:
-        content = await file.read()
-        buffer.write(content)
-
-    duration = get_file_duration(str(dest_path))
-    rel_path = os.path.relpath(dest_path, BASE_DIR).replace("\\", "/")
-
-    project = Project(
-        id=proj_id,
-        user_id=user.id,
-        project_name=project_name or file.filename,
-        source_type="upload",
-        video_title=file.filename,
-        video_duration=duration,
-        video_filepath=rel_path,
-        status="queued"
-    )
-    db.add(project)
-
-    job = AnalysisJob(
-        id=f"job-{uuid.uuid4().hex[:8]}",
-        project_id=proj_id,
-        job_status="queued",
-        progress=5,
-        current_stage="Uploaded authorized video file"
-    )
-    db.add(job)
+    project = verify_project_owner(project_id, session, db)
+    project.creation_mode = req.mode
+    project.settings_json = json.dumps(req.model_dump())
+    project.status = "queued"
     db.commit()
 
-    # Trigger processing
-    threading.Thread(
-        target=background_analysis_task,
-        args=(proj_id, {"aspect_ratio": aspect_ratio, "min_clips": min_clips, "download_source": False}),
-        daemon=True
-    ).start()
+    opts = req.model_dump()
+    opts["watermark"] = _resolve_watermark_logo_path(session, opts.get("watermark"))
+    _launch_processing_thread(project.id, session.id, opts, db)
+    return {"status": "success", "project_id": project.id}
 
-    return {"status": "success", "project_id": proj_id}
 
-# ----------------- PROJECTS & JOBS QUERIES -----------------
+@app.post("/api/projects/{project_id}/cancel")
+def cancel_project_job(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    job = project.analysis_job
+    if job:
+        job.cancelled = True
+        job.job_status = "CANCELLED"
+        job.current_stage = "Cancelled by user"
+    project.status = "cancelled"
+    db.commit()
+    return {"status": "success"}
+
+
 @app.get("/api/projects")
-def list_projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    projects = db.query(Project).filter(Project.user_id == user.id).order_by(Project.created_at.desc()).all()
+def list_projects(
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    projects = (
+        db.query(Project)
+        .filter(Project.session_id == session.id)
+        .order_by(Project.created_at.desc())
+        .all()
+    )
     results = []
     for p in projects:
-        clip_count = db.query(Clip).filter(Clip.project_id == p.id).count()
+        clip_count = db.query(Clip).filter(Clip.project_id == p.id, Clip.session_id == session.id).count()
         job = p.analysis_job
         results.append({
             "id": p.id,
             "project_name": p.project_name,
             "source_url": p.source_url,
             "source_type": p.source_type,
+            "creation_mode": p.creation_mode,
             "video_title": p.video_title,
             "video_duration": p.video_duration,
-            "video_thumbnail": p.video_thumbnail,
+            "source_available": bool(p.source_available),
+            "source_reason": p.source_reason,
             "status": p.status,
             "created_at": p.created_at.strftime("%Y-%m-%d %H:%M") if p.created_at else "",
             "clip_count": clip_count,
             "progress": job.progress if job else 0,
-            "current_stage": job.current_stage if job else ""
+            "current_stage": job.current_stage if job else "",
+            "job_status": job.job_status if job else p.status.upper(),
         })
     return {"projects": results}
 
-@app.get("/api/projects/{project_id}")
-def get_project_details(project_id: str, db: Session = Depends(get_db)):
-    project = db.query(Project).filter(Project.id == project_id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
 
+@app.get("/api/projects/{project_id}")
+def get_project_details(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
     job = project.analysis_job
     meta = project.metadata_rel
-    clips = db.query(Clip).filter(Clip.project_id == project_id).order_by(Clip.clip_number.asc()).all()
+    clips = (
+        db.query(Clip)
+        .filter(Clip.project_id == project_id, Clip.session_id == session.id)
+        .order_by(Clip.clip_number.asc(), Clip.created_at.desc())
+        .all()
+    )
 
     return {
         "id": project.id,
         "project_name": project.project_name,
         "source_url": project.source_url,
         "source_type": project.source_type,
+        "creation_mode": project.creation_mode,
         "video_title": project.video_title,
         "video_duration": project.video_duration,
-        "video_thumbnail": project.video_thumbnail,
+        "source_available": bool(project.source_available),
+        "source_reason": project.source_reason,
+        "source_stream_url": f"/api/projects/{project.id}/source" if project.video_filepath else None,
         "status": project.status,
         "job": {
             "progress": job.progress if job else 0,
             "stage": job.current_stage if job else "",
-            "status": job.job_status if job else "completed",
-            "error": job.error_message if job else None
+            "status": job.job_status if job else project.status.upper(),
+            "error": job.error_message if job else None,
         },
         "metadata": {
             "channel_name": meta.channel_name if meta else "",
             "view_count": meta.view_count if meta else 0,
             "like_count": meta.like_count if meta else 0,
-            "comment_count": meta.comment_count if meta else 0
+            "comment_count": meta.comment_count if meta else 0,
         },
-        "clips": [
-            {
-                "id": c.id,
-                "clip_number": c.clip_number,
-                "title": c.title,
-                "description": c.description,
-                "start_time": c.start_time,
-                "end_time": c.end_time,
-                "duration": c.duration,
-                "engagement_score": c.engagement_score,
-                "category": c.category,
-                "selection_reason": c.selection_reason,
-                "output_format": c.output_format,
-                "file_path": c.file_path,
-                "thumbnail_path": c.thumbnail_path,
-                "video_url": f"/api/clips/{c.id}/stream",
-                "thumbnail_url": f"/api/clips/{c.id}/thumbnail"
-            } for c in clips
-        ]
+        "clips": [_serialize_clip(c) for c in clips],
     }
 
+
+@app.get("/api/projects/{project_id}/source")
+def stream_project_source(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    if not project.video_filepath:
+        raise HTTPException(status_code=404, detail="Source video not available.")
+    fp = safe_resolve_path(project.video_filepath)
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Source video file missing on disk.")
+    return FileResponse(path=str(fp), media_type="video/mp4")
+
+
+@app.get("/api/projects/{project_id}/thumbnail")
+def get_project_thumbnail(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    if not project.video_thumbnail:
+        raise HTTPException(status_code=404, detail="Thumbnail not available.")
+    if project.video_thumbnail.startswith("http://") or project.video_thumbnail.startswith("https://"):
+        return JSONResponse({"thumbnail_url": project.video_thumbnail})
+    fp = safe_resolve_path(project.video_thumbnail)
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Thumbnail not found.")
+    return FileResponse(path=str(fp), media_type="image/jpeg")
+
+
+@app.get("/api/projects/{project_id}/subtitles")
+def get_project_subtitles(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    rows = db.query(Transcript).filter(Transcript.project_id == project.id).order_by(Transcript.start_time.asc()).all()
+    return {
+        "stt_available": is_local_stt_available(),
+        "cues": [
+            {"id": r.id, "start": r.start_time, "end": r.end_time, "text": r.text}
+            for r in rows
+        ],
+    }
+
+
+@app.put("/api/projects/{project_id}/subtitles")
+def save_project_subtitles(
+    project_id: str,
+    cues: List[SubtitleCue],
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    db.query(Transcript).filter(Transcript.project_id == project.id).delete()
+    for c in cues:
+        if c.end > c.start and c.text.strip():
+            db.add(Transcript(
+                id=f"tr-{uuid.uuid4().hex[:10]}",
+                project_id=project.id,
+                start_time=c.start,
+                end_time=c.end,
+                text=c.text.strip(),
+            ))
+    db.commit()
+    return {"status": "success", "count": len(cues)}
+
+
 @app.get("/api/projects/{project_id}/zip")
-def download_project_zip(project_id: str, db: Session = Depends(get_db)):
-    project = db.query(Project).filter(Project.id == project_id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+def download_project_zip(
+    project_id: str,
+    clip_ids: Optional[str] = Query(None),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    selected_paths = None
+    if clip_ids:
+        id_list = [x.strip() for x in clip_ids.split(",") if x.strip()]
+        clips = db.query(Clip).filter(
+            Clip.project_id == project.id,
+            Clip.session_id == session.id,
+            Clip.id.in_(id_list),
+        ).all()
+        selected_paths = [str(safe_resolve_path(c.file_path)) for c in clips if c.file_path]
 
-    zip_file = generate_project_zip(project.id, project.project_name)
+    zip_file = generate_project_zip(project.id, project.project_name, session_id=session.id, clip_paths=selected_paths)
     if not os.path.exists(zip_file):
-        raise HTTPException(status_code=404, detail="Zip file not ready")
-
+        raise HTTPException(status_code=404, detail="ZIP archive not available")
     return FileResponse(path=zip_file, filename=os.path.basename(zip_file), media_type="application/zip")
 
-class UpdateProjectRequest(BaseModel):
-    project_name: Optional[str] = None
 
 @app.patch("/api/projects/{project_id}")
-def update_project(project_id: str, req: UpdateProjectRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    project = db.query(Project).filter(Project.id == project_id, Project.user_id == user.id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+def update_project(
+    project_id: str,
+    req: UpdateProjectRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
     if req.project_name:
-        project.project_name = req.project_name
+        project.project_name = req.project_name.strip()
     db.commit()
     return {"status": "success", "project": {"id": project.id, "project_name": project.project_name}}
 
-@app.delete("/api/projects/{project_id}")
-def delete_project(project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    project = db.query(Project).filter(Project.id == project_id, Project.user_id == user.id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
 
-    # Clean up associated clip files
-    clips = db.query(Clip).filter(Clip.project_id == project.id).all()
-    for c in clips:
-        for p in [c.file_path, c.thumbnail_path]:
-            if p:
-                fp = BASE_DIR / p
-                if os.path.exists(fp):
-                    try:
-                        os.remove(fp)
-                    except Exception:
-                        pass
+@app.delete("/api/projects/{project_id}")
+def delete_project(
+    project_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    project = verify_project_owner(project_id, session, db)
+    dirs = get_isolated_project_dirs(session.id, project.id)
+    if dirs["root"].exists():
+        shutil.rmtree(dirs["root"], ignore_errors=True)
     db.delete(project)
     db.commit()
     return {"status": "success"}
 
-# ----------------- YOUTUBE INTEGRATION (MODULAR ROUTER) -----------------
-app.include_router(youtube_router, prefix="/api/youtube", tags=["YouTube Integration"])
 
-@app.get("/api/billing/invoices")
-def get_invoices(user: User = Depends(get_current_user)):
+# ----------------- CLIPS & CUSTOMIZATION -----------------
+def _serialize_clip(c: Clip) -> Dict[str, Any]:
+    custom = {}
+    try:
+        custom = json.loads(c.customization_json or "{}")
+    except Exception:
+        pass
     return {
-        "invoices": [
-            {"id": "INV-2026-001", "date": "2026-11-01", "amount": "$29.00", "plan": "Pro Creator", "status": "Paid", "pdf_url": "#"},
-            {"id": "INV-2026-002", "date": "2026-10-01", "amount": "$29.00", "plan": "Pro Creator", "status": "Paid", "pdf_url": "#"}
-        ]
+        "id": c.id,
+        "project_id": c.project_id,
+        "clip_number": c.clip_number,
+        "title": c.title,
+        "description": c.description,
+        "start_time": c.start_time,
+        "end_time": c.end_time,
+        "duration": c.duration,
+        "score": c.engagement_score,
+        "engagement_score": c.engagement_score,
+        "category": c.category,
+        "selection_reason": c.selection_reason,
+        "aspect_ratio": c.output_format,
+        "output_format": c.output_format,
+        "resolution": c.resolution or "1080p",
+        "width": custom.get("width"),
+        "height": custom.get("height"),
+        "was_capped": custom.get("was_capped", False),
+        "customization": custom,
+        "created_at": c.created_at.strftime("%Y-%m-%d %H:%M") if c.created_at else "",
+        "video_url": f"/api/clips/{c.id}/stream",
+        "thumbnail_url": f"/api/clips/{c.id}/thumbnail",
     }
 
-# ----------------- CLIPS MANAGEMENT -----------------
+
 @app.get("/api/clips")
-def list_clips(user: User = Depends(get_current_user), category: Optional[str] = None, min_score: Optional[int] = None, limit: Optional[int] = None, db: Session = Depends(get_db)):
-    query = db.query(Clip).filter(Clip.user_id == user.id)
+def list_clips(
+    category: Optional[str] = None,
+    min_score: Optional[int] = None,
+    project_id: Optional[str] = None,
+    limit: Optional[int] = 100,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Clip).filter(Clip.session_id == session.id)
+    if project_id:
+        query = query.filter(Clip.project_id == project_id)
     if category and category != "ALL":
         query = query.filter(Clip.category == category)
     if min_score:
         query = query.filter(Clip.engagement_score >= min_score)
 
-    clips = query.order_by(Clip.created_at.desc()).limit(limit or 50).all()
-    return {
-        "clips": [
-            {
-                "id": c.id,
-                "project_id": c.project_id,
-                "clip_number": c.clip_number,
-                "title": c.title,
-                "description": c.description,
-                "duration": c.duration,
-                "score": c.engagement_score,
-                "engagement_score": c.engagement_score,
-                "category": c.category,
-                "aspect_ratio": c.output_format,
-                "selection_reason": c.selection_reason,
-                "created_at": c.created_at.strftime("%Y-%m-%d %H:%M") if c.created_at else "",
-                "video_url": f"/api/clips/{c.id}/stream",
-                "thumbnail_url": f"/api/clips/{c.id}/thumbnail",
-                "thumbnail_path": c.thumbnail_path
-            } for c in clips
-        ]
-    }
+    clips = query.order_by(Clip.created_at.desc()).limit(limit or 100).all()
+    return {"clips": [_serialize_clip(c) for c in clips]}
 
-@app.get("/api/clips/{clip_id}/thumbnail")
-def get_clip_thumbnail(clip_id: str, db: Session = Depends(get_db)):
-    clip = db.query(Clip).filter(Clip.id == clip_id).first()
-    if not clip:
-        raise HTTPException(status_code=404, detail="Clip not found")
 
-    # 1. Try clip's specific thumbnail path
-    if clip.thumbnail_path:
-        for base in [BASE_DIR, STORAGE_DIR]:
-            fp = base / clip.thumbnail_path
-            if os.path.exists(fp):
-                return FileResponse(path=str(fp), media_type="image/jpeg")
-            if clip.thumbnail_path.startswith("storage/"):
-                sub_fp = base / clip.thumbnail_path[len("storage/"):]
-                if os.path.exists(sub_fp):
-                    return FileResponse(path=str(sub_fp), media_type="image/jpeg")
+@app.get("/api/clips/{clip_id}")
+def get_clip(
+    clip_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clip = verify_clip_owner(clip_id, session, db)
+    return _serialize_clip(clip)
 
-    # 2. Fall back to parent project source video thumbnail if available
-    if clip.project_id:
-        project = db.query(Project).filter(Project.id == clip.project_id).first()
-        if project and project.video_thumbnail:
-            if project.video_thumbnail.startswith("http://") or project.video_thumbnail.startswith("https://"):
-                return RedirectResponse(url=project.video_thumbnail, status_code=307)
-            for base in [BASE_DIR, STORAGE_DIR]:
-                fp = base / project.video_thumbnail
-                if os.path.exists(fp):
-                    return FileResponse(path=str(fp), media_type="image/jpeg")
-
-    raise HTTPException(status_code=404, detail="Thumbnail not available")
 
 @app.get("/api/clips/{clip_id}/stream")
-def stream_clip_video(clip_id: str, db: Session = Depends(get_db)):
-    clip = db.query(Clip).filter(Clip.id == clip_id).first()
-    if not clip or not clip.file_path:
-        raise HTTPException(status_code=404, detail="Clip not found")
-
-    fp = BASE_DIR / clip.file_path
-    if not os.path.exists(fp):
+def stream_clip_video(
+    clip_id: str,
+    download: bool = Query(False),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clip = verify_clip_owner(clip_id, session, db)
+    if not clip.file_path:
+        raise HTTPException(status_code=404, detail="Clip media not found")
+    fp = safe_resolve_path(clip.file_path)
+    if not fp.exists():
         raise HTTPException(status_code=404, detail="Media file not found on disk")
+    safe_dl_name = re.sub(r"[^a-zA-Z0-9_-]", "_", clip.title or "clip")[:60] + ".mp4"
+    return FileResponse(
+        path=str(fp),
+        media_type="video/mp4",
+        filename=safe_dl_name if download else None,
+    )
 
-    return FileResponse(path=str(fp), media_type="video/mp4")
 
-@app.delete("/api/clips/{clip_id}")
-def delete_clip(clip_id: str, db: Session = Depends(get_db)):
-    clip = db.query(Clip).filter(Clip.id == clip_id).first()
-    if clip:
-        for p in [clip.file_path, clip.thumbnail_path]:
-            if p:
-                fp = BASE_DIR / p
-                if os.path.exists(fp):
-                    try:
-                        os.remove(fp)
-                    except Exception:
-                        pass
-        db.delete(clip)
-        db.commit()
-    return {"status": "success"}
+@app.get("/api/clips/{clip_id}/thumbnail")
+def get_clip_thumbnail(
+    clip_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clip = verify_clip_owner(clip_id, session, db)
+    if not clip.thumbnail_path:
+        raise HTTPException(status_code=404, detail="Thumbnail not available")
+    fp = safe_resolve_path(clip.thumbnail_path)
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Thumbnail not found on disk")
+    return FileResponse(path=str(fp), media_type="image/jpeg")
+
 
 @app.patch("/api/clips/{clip_id}")
-def update_clip(clip_id: str, req: UpdateClipRequest, db: Session = Depends(get_db)):
-    clip = db.query(Clip).filter(Clip.id == clip_id).first()
-    if not clip:
-        raise HTTPException(status_code=404, detail="Clip not found")
-    if req.title:
-        clip.title = req.title
-    if req.description:
+def update_clip(
+    clip_id: str,
+    req: UpdateClipRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clip = verify_clip_owner(clip_id, session, db)
+    if req.title is not None:
+        clip.title = req.title.strip()
+    if req.description is not None:
         clip.description = req.description
+    db.commit()
+    return {"status": "success", "clip": _serialize_clip(clip)}
+
+
+@app.delete("/api/clips/{clip_id}")
+def delete_clip(
+    clip_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clip = verify_clip_owner(clip_id, session, db)
+    for p in [clip.file_path, clip.thumbnail_path]:
+        if p:
+            try:
+                fp = safe_resolve_path(p)
+                if fp.exists():
+                    fp.unlink()
+            except Exception:
+                pass
+    db.delete(clip)
     db.commit()
     return {"status": "success"}
 
-# ----------------- SAAS STATS, USAGE & BILLING -----------------
-@app.get("/api/system/status")
-def get_system_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    total_projects = db.query(Project).filter(Project.user_id == user.id).count()
-    total_clips = db.query(Clip).filter(Clip.user_id == user.id).count()
-    completed_projects = db.query(Project).filter(Project.user_id == user.id, Project.status == "completed").count()
 
-    total_bytes = 0
-    for root, _, files in os.walk(PROJECTS_DIR):
-        for f in files:
-            fp = os.path.join(root, f)
-            if not os.path.islink(fp):
-                total_bytes += os.path.getsize(fp)
-    storage_used_gb = round(total_bytes / (1024 ** 3), 2)
+@app.post("/api/clips/batch-delete")
+def batch_delete_clips(
+    req: BatchDeleteRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clips = db.query(Clip).filter(Clip.session_id == session.id, Clip.id.in_(req.clip_ids)).all()
+    deleted = 0
+    for c in clips:
+        for p in [c.file_path, c.thumbnail_path]:
+            if p:
+                try:
+                    fp = safe_resolve_path(p)
+                    if fp.exists():
+                        fp.unlink()
+                except Exception:
+                    pass
+        db.delete(c)
+        deleted += 1
+    db.commit()
+    return {"status": "success", "deleted_count": deleted}
+
+
+@app.post("/api/clips/cleanup-old")
+def cleanup_old_clips(
+    days: int = Query(3, ge=1, le=90),
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+    old_clips = db.query(Clip).filter(Clip.session_id == session.id, Clip.created_at < cutoff).all()
+    deleted = 0
+    for c in old_clips:
+        for p in [c.file_path, c.thumbnail_path]:
+            if p:
+                try:
+                    fp = safe_resolve_path(p)
+                    if fp.exists():
+                        fp.unlink()
+                except Exception:
+                    pass
+        db.delete(c)
+        deleted += 1
+    db.commit()
+    return {"status": "success", "deleted_count": deleted}
+
+
+# ----------------- WATERMARK & VIDEO CUSTOMIZATION -----------------
+@app.post("/api/watermark/upload")
+async def upload_watermark_logo(
+    file: UploadFile = File(...),
+    session: AnonymousSession = Depends(get_or_create_session),
+):
+    safe_name = validate_image_filename(file.filename or "logo.png")
+    ext = Path(safe_name).suffix.lower()
+    wm_id = f"wm-{uuid.uuid4().hex[:10]}"
+    wm_dir = get_session_storage_dir(session.id) / "watermarks"
+    wm_dir.mkdir(parents=True, exist_ok=True)
+    dest = wm_dir / f"{wm_id}{ext}"
+
+    content = await file.read()
+    if len(content) > MAX_WATERMARK_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"Watermark image exceeds {MAX_WATERMARK_MB} MB.")
+    with open(dest, "wb") as f:
+        f.write(content)
 
     return {
-        "status": "online",
-        "stats": {
-            "recordings_count": total_projects,
-            "clips_count": total_clips,
-            "pending_review": total_clips,
-            "uploaded_count": completed_projects,
-            "storage_used_gb": max(storage_used_gb, 0.2),
-            "credits_remaining": 999999,
-            "subscription_plan": "FREE_UNLIMITED"
-        }
+        "status": "success",
+        "logo_id": wm_id,
+        "filename": safe_name,
+        "preview_url": f"/api/watermark/logo/{wm_id}",
     }
 
-@app.get("/api/billing/plans")
-def get_plans():
+
+@app.get("/api/watermark/logo/{logo_id}")
+def get_watermark_logo(
+    logo_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+):
+    wm_dir = get_session_storage_dir(session.id) / "watermarks"
+    if wm_dir.exists():
+        for f in wm_dir.iterdir():
+            if f.stem == logo_id:
+                return FileResponse(path=str(f))
+    raise HTTPException(status_code=404, detail="Watermark logo not found")
+
+
+@app.post("/api/watermark/preview")
+def preview_watermark_frame(
+    req: WatermarkPreviewRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    source_path = None
+    if req.clip_id:
+        clip = verify_clip_owner(req.clip_id, session, db)
+        if clip.file_path:
+            source_path = str(safe_resolve_path(clip.file_path))
+    elif req.project_id:
+        project = verify_project_owner(req.project_id, session, db)
+        if project.video_filepath:
+            source_path = str(safe_resolve_path(project.video_filepath))
+
+    if not source_path or not os.path.exists(source_path):
+        raise HTTPException(status_code=404, detail="Source video not available for frame preview.")
+
+    info = probe_video_info(source_path)
+    out_img = get_session_storage_dir(session.id) / f"preview_{uuid.uuid4().hex[:8]}.jpg"
+    wm = _resolve_watermark_logo_path(session, req.watermark)
+    try:
+        ok = render_watermark_preview_frame(
+            source_video=source_path,
+            output_image=str(out_img),
+            timestamp_sec=req.timestamp_sec,
+            src_w=info["width"],
+            src_h=info["height"],
+            aspect_ratio=req.aspect_ratio,
+            resolution=req.resolution,
+            crop_mode=req.crop_mode,
+            watermark=wm,
+            text_overlay=req.text_overlay,
+        )
+        if not ok:
+            raise HTTPException(status_code=500, detail="Could not render preview frame.")
+        with open(out_img, "rb") as img_f:
+            b64 = base64.b64encode(img_f.read()).decode("ascii")
+        return {"status": "success", "image_data_url": f"data:image/jpeg;base64,{b64}"}
+    finally:
+        if out_img.exists():
+            try:
+                out_img.unlink()
+            except Exception:
+                pass
+
+
+@app.post("/api/videos/customize")
+def customize_clips(
+    req: CustomizeRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    if not req.clip_ids:
+        raise HTTPException(status_code=400, detail="Provide at least one clip_id to customize.")
+
+    clips = db.query(Clip).filter(Clip.session_id == session.id, Clip.id.in_(req.clip_ids)).all()
+    if not clips:
+        raise HTTPException(status_code=404, detail="No matching clips found.")
+
+    wm = _resolve_watermark_logo_path(session, req.watermark)
+    updated = []
+    for clip in clips:
+        project = db.query(Project).filter(Project.id == clip.project_id, Project.session_id == session.id).first()
+        # Re-render from original project source if available so repeated edits don't double-burn old watermarks!
+        source_path = None
+        if project and project.video_filepath:
+            cand = safe_resolve_path(project.video_filepath)
+            if cand.exists():
+                source_path = str(cand)
+                use_start = clip.start_time
+                use_dur = max(1.0, clip.end_time - clip.start_time)
+        if not source_path and clip.file_path:
+            cand = safe_resolve_path(clip.file_path)
+            if cand.exists():
+                source_path = str(cand)
+                use_start = None
+                use_dur = None
+
+        if not source_path:
+            continue
+
+        dirs = get_isolated_project_dirs(session.id, clip.project_id)
+        out_path = dirs["clips"] / f"{clip.id}_custom.mp4"
+        thumb_path = dirs["thumbnails"] / f"{clip.id}.jpg"
+
+        srt_file = None
+        if req.burn_subtitles and project:
+            rows = db.query(Transcript).filter(Transcript.project_id == project.id).order_by(Transcript.start_time.asc()).all()
+            cues = [{"start": r.start_time, "end": r.end_time, "text": r.text} for r in rows]
+            if cues:
+                cand_srt = str(dirs["subtitles"] / f"{clip.id}.srt")
+                offset = use_start if use_start is not None else 0.0
+                if write_cues_to_srt(cues, cand_srt, clip_offset=offset, clip_duration=use_dur):
+                    srt_file = cand_srt
+
+        render_info = render_video_segment(
+            source_path=source_path,
+            output_path=str(out_path),
+            start_sec=use_start,
+            duration_sec=use_dur,
+            aspect_ratio=req.aspect_ratio,
+            resolution=req.resolution,
+            crop_mode=req.crop_mode,
+            watermark=wm,
+            text_overlay=req.text_overlay,
+            subtitle_srt_path=srt_file,
+            subtitle_style=req.subtitle_style,
+        )
+
+        final_path = dirs["clips"] / f"{clip.id}.mp4"
+        shutil.move(str(out_path), str(final_path))
+        generate_thumbnail(str(final_path), str(thumb_path))
+
+        clip.output_format = req.aspect_ratio
+        clip.resolution = render_info["actual_resolution"]
+        clip.file_path = os.path.relpath(final_path, BASE_DIR).replace("\\", "/")
+        clip.thumbnail_path = os.path.relpath(thumb_path, BASE_DIR).replace("\\", "/")
+        clip.customization_json = json.dumps({
+            "crop_mode": req.crop_mode,
+            "width": render_info["width"],
+            "height": render_info["height"],
+            "was_capped": render_info["was_capped"],
+            "watermark": req.watermark or {},
+            "text_overlay": req.text_overlay or {},
+            "burn_subtitles": req.burn_subtitles,
+        })
+        updated.append(_serialize_clip(clip))
+
+    db.commit()
+    return {"status": "success", "updated_count": len(updated), "clips": updated}
+
+
+# ----------------- EXPORT JOBS -----------------
+@app.post("/api/export")
+def create_export(
+    req: ExportRequest,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    clips_query = db.query(Clip).filter(Clip.session_id == session.id)
+    if req.project_id:
+        verify_project_owner(req.project_id, session, db)
+        clips_query = clips_query.filter(Clip.project_id == req.project_id)
+    if req.clip_ids:
+        clips_query = clips_query.filter(Clip.id.in_(req.clip_ids))
+
+    clips = clips_query.all()
+    if not clips:
+        raise HTTPException(status_code=404, detail="No clips found to export.")
+
+    export_id = f"exp-{uuid.uuid4().hex[:8]}"
+    sess_exports = get_session_storage_dir(session.id) / "exports"
+    sess_exports.mkdir(parents=True, exist_ok=True)
+    zip_path = sess_exports / f"{export_id}_clips.zip"
+
+    import zipfile
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for c in clips:
+            if c.file_path:
+                fp = safe_resolve_path(c.file_path)
+                if fp.exists():
+                    safe_title = re.sub(r"[^a-zA-Z0-9_-]", "_", c.title or c.id)[:50]
+                    zf.write(fp, arcname=f"{safe_title}_{c.id}.mp4")
+
+    job = ExportJob(
+        id=export_id,
+        project_id=req.project_id or clips[0].project_id,
+        session_id=session.id,
+        status="COMPLETED",
+        progress=100,
+        output_path=os.path.relpath(zip_path, BASE_DIR).replace("\\", "/"),
+        completed_at=datetime.datetime.utcnow(),
+    )
+    db.add(job)
+    db.commit()
+
     return {
-        "plans": [
-            {
-                "id": "FREE",
-                "name": "Starter",
-                "price": "Free",
-                "monthly_minutes": 60,
-                "clips_per_video": 6,
-                "features": ["6 clips per video", "Standard 16:9 & 9:16 export", "Basic audio analysis"]
-            },
-            {
-                "id": "PRO",
-                "name": "Pro Creator",
-                "price": "₹1,499 / mo",
-                "monthly_minutes": 300,
-                "clips_per_video": 10,
-                "features": ["10 clips per video", "Smart 9:16 vertical crop", "Auto animated subtitles", "Priority GPU queue"]
-            },
-            {
-                "id": "CREATOR",
-                "name": "Studio Enterprise",
-                "price": "₹3,999 / mo",
-                "monthly_minutes": 1000,
-                "clips_per_video": 15,
-                "features": ["15+ clips per video", "Batch video processing", "Custom branding & fonts", "ZIP bulk exports"]
-            }
-        ]
+        "status": "success",
+        "export_id": export_id,
+        "download_url": f"/api/export/{export_id}",
     }
 
-# ----------------- ADMIN DASHBOARD -----------------
-@app.get("/api/admin/stats")
-def get_admin_stats(db: Session = Depends(get_db)):
-    users_count = db.query(User).count()
-    projects_count = db.query(Project).count()
-    clips_count = db.query(Clip).count()
-    active_jobs = db.query(AnalysisJob).filter(AnalysisJob.job_status == "processing").count()
-    failed_jobs = db.query(AnalysisJob).filter(AnalysisJob.job_status == "failed").count()
 
-    return {
-        "total_users": users_count,
-        "active_users": max(users_count, 1),
-        "total_projects": projects_count,
-        "total_clips": clips_count,
-        "active_jobs": active_jobs,
-        "failed_jobs": failed_jobs,
-        "system_status": "Healthy (All AI & FFmpeg engines active)"
-    }
+@app.get("/api/export/{export_id}")
+def download_export(
+    export_id: str,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    job = db.query(ExportJob).filter(ExportJob.id == export_id, ExportJob.session_id == session.id).first()
+    if not job or not job.output_path:
+        raise HTTPException(status_code=404, detail="Export not found")
+    fp = safe_resolve_path(job.output_path)
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Export file missing")
+    return FileResponse(path=str(fp), filename=fp.name, media_type="application/zip")
 
-@app.get("/api/admin/users")
-def get_admin_users(db: Session = Depends(get_db)):
-    users = db.query(User).all()
-    return {
-        "users": [
-            {
-                "id": u.id,
-                "name": u.name,
-                "email": u.email,
-                "plan": u.subscription_plan,
-                "credits": u.credits,
-                "is_admin": u.is_admin,
-                "created_at": u.created_at.strftime("%Y-%m-%d") if u.created_at else ""
-            } for u in users
-        ]
-    }
 
 if __name__ == "__main__":
     import uvicorn

@@ -1,93 +1,128 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { X, Play, Download, Trash2, Film, Sparkles, Upload, Share2, Copy, Gauge } from 'lucide-react';
-import YouTubeLogo from '@/components/YouTubeLogo';
-import UploadToYouTubeModal from '@/components/UploadToYouTubeModal';
+import { useState, useRef, useEffect } from 'react';
+import { X, Download, Trash2, Film, Share2, Gauge, Volume2, VolumeX, Maximize, Play, Pause } from 'lucide-react';
 import ConfirmModal from '@/components/ConfirmModal';
+import PublishModal from '@/components/PublishModal';
 import { useToast } from '@/context/ToastContext';
 import { api } from '@/utils/api';
+import { formatDuration, formatTimestamp } from '@/utils/format';
 
 export default function VideoPlayerModal({ clip, onClose, onDelete }) {
   const { toast } = useToast();
   const videoRef = useRef(null);
-  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showPublishModal, setShowPublishModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'Escape') onClose();
+      if (!videoRef.current) return;
+      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (videoRef.current.paused) videoRef.current.play();
+        else videoRef.current.pause();
+      } else if (e.key.toLowerCase() === 'm') {
+        videoRef.current.muted = !videoRef.current.muted;
+        setIsMuted(videoRef.current.muted);
+      } else if (e.key.toLowerCase() === 'f') {
+        if (videoRef.current.requestFullscreen) videoRef.current.requestFullscreen();
+      } else if (e.key === 'ArrowRight') {
+        videoRef.current.currentTime += 5;
+      } else if (e.key === 'ArrowLeft') {
+        videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 5);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   if (!clip) return null;
 
-  const streamUrl = api.getMediaUrl(clip.video_url || `/api/clips/${clip.id}/stream`);
+  const streamUrl = api.getClipStreamUrl(clip.id, false);
+  const downloadUrl = api.getClipStreamUrl(clip.id, true);
 
   const handleSpeedChange = (speed) => {
     setPlaybackSpeed(speed);
-    if (videoRef.current) {
-      videoRef.current.playbackRate = speed;
-    }
-    toast.info(`Playback speed set to ${speed}x`);
+    if (videoRef.current) videoRef.current.playbackRate = speed;
   };
 
-  const handleCopyLink = () => {
-    if (typeof window !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(streamUrl);
-      toast.success('Direct video link copied to clipboard!');
-    }
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) videoRef.current.play();
+    else videoRef.current.pause();
+  };
+
+  const toggleMute = () => {
+    if (!videoRef.current) return;
+    videoRef.current.muted = !videoRef.current.muted;
+    setIsMuted(videoRef.current.muted);
   };
 
   return (
     <>
       <div className="modal-backdrop" onClick={onClose}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '680px' }}>
+        <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '720px' }}>
           <div className="modal-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Film size={20} color="#7c3aed" />
-              <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <Film size={18} color="#7c3aed" />
+              <h3 style={{ fontSize: '15.5px', fontWeight: 800, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {clip.title || 'Clip Preview'}
               </h3>
-              <span className="badge green">HD 1080p</span>
-              <span className="badge purple">{clip.aspect_ratio || clip.output_format || '9:16 Shorts'}</span>
+              <span className="badge purple">{clip.aspect_ratio || '9:16'}</span>
+              <span className="badge green">{clip.resolution || '1080p'}</span>
             </div>
-            <button onClick={onClose} style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}>
+            <button onClick={onClose} style={{ color: 'var(--text-secondary)' }} aria-label="Close modal">
               <X size={20} />
             </button>
           </div>
 
-          <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* HTML5 Video Player */}
-            <div style={{ background: '#000', borderRadius: '6px', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: '340px', position: 'relative' }}>
+          <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ background: '#000', borderRadius: '6px', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: '300px' }}>
               <video
                 ref={videoRef}
                 src={streamUrl}
                 controls
                 autoPlay
                 playsInline
-                style={{ maxHeight: '520px', maxWidth: '100%', borderRadius: '6px' }}
-              >
-                Your browser does not support HTML5 video preview.
-              </video>
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                style={{ maxHeight: '480px', maxWidth: '100%' }}
+              />
             </div>
 
-            {/* Playback Speed Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--pill-bg)', padding: '8px 14px', borderRadius: '6px', border: '1.5px solid var(--border-color)', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                <Gauge size={14} color="#7c3aed" />
-                <span>Playback Speed:</span>
+            {/* Playback Controls */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', background: 'var(--pill-bg)', padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <button type="button" onClick={togglePlay} className="btn btn-secondary btn-sm">
+                  {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+                  <span>{isPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+                <button type="button" onClick={toggleMute} className="btn btn-secondary btn-sm">
+                  {isMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                </button>
+                <button type="button" onClick={() => videoRef.current?.requestFullscreen?.()} className="btn btn-secondary btn-sm" title="Fullscreen (F)">
+                  <Maximize size={13} />
+                </button>
               </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                {[0.75, 1, 1.25, 1.5, 2].map((s) => (
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Gauge size={14} color="#7c3aed" />
+                {[0.5, 1, 1.25, 1.5, 2].map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => handleSpeedChange(s)}
+                    className="btn btn-sm"
                     style={{
-                      padding: '3px 8px',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      fontWeight: 700,
+                      padding: '4px 8px',
                       background: playbackSpeed === s ? '#7c3aed' : 'var(--bg-card)',
-                      color: playbackSpeed === s ? '#ffffff' : 'var(--text-primary)',
+                      color: playbackSpeed === s ? '#fff' : 'var(--text-primary)',
                       border: '1.5px solid var(--border-color)',
-                      cursor: 'pointer'
                     }}
                   >
                     {s}x
@@ -96,68 +131,55 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
               </div>
             </div>
 
-            {/* Clip Metadata Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', background: 'var(--pill-bg)', padding: '12px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
+            {/* Metadata */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', background: 'var(--pill-bg)', padding: '10px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)', fontSize: '12.5px' }}>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Resolution</div>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>1080x1920 HD</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Resolution</div>
+                <strong>{clip.width && clip.height ? `${clip.width}×${clip.height}` : clip.resolution || '1080p'}</strong>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Duration</div>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{clip.duration ? `${clip.duration}s` : '30s'}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Duration</div>
+                <strong>{formatDuration(clip.duration)}</strong>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>AI Score</div>
-                <div style={{ fontWeight: 700, color: '#7c3aed' }}>{clip.score || clip.engagement_score || 94}/100</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Source Range</div>
+                <strong>{formatTimestamp(clip.start_time)} – {formatTimestamp(clip.end_time)}</strong>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Format</div>
-                <div style={{ fontWeight: 700, color: '#22c55e' }}>{clip.aspect_ratio || '9:16 Shorts'}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Score</div>
+                <strong>{clip.engagement_score > 0 ? `${clip.engagement_score}/100` : 'N/A'}</strong>
               </div>
             </div>
 
             {clip.selection_reason && (
-              <div style={{ background: 'var(--bg-card)', padding: '10px 14px', borderRadius: '6px', fontSize: '12px', color: 'var(--text-secondary)', border: '1.5px solid var(--border-color)' }}>
-                <span style={{ color: '#7c3aed', fontWeight: 700 }}>AI Highlight Analysis: </span>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', padding: '8px 12px', borderRadius: '6px', border: '1.5px solid var(--border-color)' }}>
                 {clip.selection_reason}
               </div>
             )}
 
-            {/* Action Bar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setShowDeleteConfirm(true)}
-                  style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' }}
-                >
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              {onDelete && (
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => setShowDeleteConfirm(true)}>
                   <Trash2 size={14} /> Delete Clip
                 </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={handleCopyLink}
-                >
-                  <Copy size={14} /> Copy Link
-                </button>
-              </div>
+              )}
 
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
                 <button
-                  onClick={() => setShowUploadModal(true)}
+                  type="button"
+                  onClick={() => setShowPublishModal(true)}
                   className="btn btn-secondary btn-sm"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,0,0,0.08)', color: '#FF0000', borderColor: 'rgba(255,0,0,0.3)', fontWeight: 700 }}
+                  style={{ borderColor: '#7c3aed', color: '#7c3aed', fontWeight: 700 }}
                 >
-                  <YouTubeLogo size={14} />
-                  <span>Publish to Shorts</span>
+                  <Share2 size={14} /> Publish
                 </button>
-
                 <a
-                  href={streamUrl}
+                  href={downloadUrl}
                   download={`${clip.title || 'clip'}.mp4`}
-                  className="btn btn-primary btn-sm"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)', fontWeight: 700 }}
+                  className="btn btn-sm"
+                  style={{ background: '#7c3aed', color: '#ffffff', fontWeight: 700 }}
                 >
-                  <Download size={14} /> Download HD MP4
+                  <Download size={14} /> Download MP4
                 </a>
               </div>
             </div>
@@ -165,27 +187,20 @@ export default function VideoPlayerModal({ clip, onClose, onDelete }) {
         </div>
       </div>
 
-      {/* Upload Modal */}
-      {showUploadModal && (
-        <UploadToYouTubeModal
-          clip={clip}
-          onClose={() => setShowUploadModal(false)}
-        />
-      )}
+      {showPublishModal && <PublishModal clip={clip} onClose={() => setShowPublishModal(false)} />}
 
-      {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
         onConfirm={() => {
           onDelete && onDelete(clip.id);
           setShowDeleteConfirm(false);
-          toast.success('Clip deleted successfully.');
+          toast.success('Clip deleted.');
           onClose();
         }}
         title="Delete this Clip?"
-        description="Are you sure you want to remove this highlight clip? It will be permanently removed from your project history."
-        confirmText="Yes, Delete"
+        description="This clip file and thumbnail will be permanently removed from your session."
+        confirmText="Delete Clip"
         variant="danger"
       />
     </>

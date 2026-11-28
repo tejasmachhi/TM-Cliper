@@ -1,0 +1,121 @@
+@import './variables.scss';
+
+.studio-editor-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.studio-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1.5px solid var(--border-color);
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    &.active {
+      border-color: #7c3aed;
+      background: rgba(124, 58, 237, 0.1);
+      color: #7c3aed;
+    }
+  }
+}
+
+.position-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  .pos-btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-primary);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+
+    &.active {
+      border-color: #7c3aed;
+      background: rgba(124, 58, 237, 0.1);
+      color: #7c3aed;
+    }
+  }
+}
+
+.live-preview-stage {
+  background: #0f172a;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  .preview-frame-box {
+    position: relative;
+    background: #000000;
+    border: 1.5px solid #334155;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 440px;
+  }
+}
+
+.timeline-editor-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.timeline-track {
+  position: relative;
+  height: 36px;
+  background: var(--pill-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+
+  .timeline-selection {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(124, 58, 237, 0.25);
+    border-left: 2px solid #7c3aed;
+    border-right: 2px solid #7c3aed;
+  }
+
+  .timeline-playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ef4444;
+  }
+}
+
+@media (max-width: 900px) {
+  .studio-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}

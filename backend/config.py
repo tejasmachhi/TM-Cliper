@@ -1,10 +1,18 @@
 import os
 import shutil
 from pathlib import Path
+from typing import List
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-STORAGE_DIR = BASE_DIR / "storage"
+BACKEND_DIR = Path(__file__).resolve().parent
 
+load_dotenv(BACKEND_DIR / ".env")
+load_dotenv()
+
+STORAGE_DIR = BASE_DIR / "storage"
+SESSIONS_DIR = STORAGE_DIR / "sessions"
+PROJECTS_DIR = STORAGE_DIR / "projects"
 RECORDINGS_DIR = STORAGE_DIR / "recordings"
 CLIPS_DIR = STORAGE_DIR / "clips"
 PROCESSING_DIR = STORAGE_DIR / "processing"
@@ -13,14 +21,51 @@ SUBTITLES_DIR = STORAGE_DIR / "subtitles"
 EXPORTS_DIR = STORAGE_DIR / "exports"
 CREDENTIALS_DIR = STORAGE_DIR / "credentials"
 
-# Ensure all directories exist
-for d in [RECORDINGS_DIR, CLIPS_DIR, PROCESSING_DIR, THUMBNAILS_DIR, SUBTITLES_DIR, EXPORTS_DIR, CREDENTIALS_DIR]:
+for d in [
+    STORAGE_DIR,
+    SESSIONS_DIR,
+    PROJECTS_DIR,
+    RECORDINGS_DIR,
+    CLIPS_DIR,
+    PROCESSING_DIR,
+    THUMBNAILS_DIR,
+    SUBTITLES_DIR,
+    EXPORTS_DIR,
+    CREDENTIALS_DIR,
+]:
     d.mkdir(parents=True, exist_ok=True)
 
-DB_PATH = STORAGE_DIR / "clipmaster.db"
-DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH}"
+APP_ENV = os.getenv("APP_ENV", "development").lower()
+SECRET_KEY = os.getenv("SECRET_KEY", "tmcliper_dev_secret_change_in_production")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 
-def get_ffmpeg_executable():
+# Trusted CORS origins (explicit list, never wildcard '*')
+_raw_origins = os.getenv(
+    "CORS_ORIGINS",
+    f"http://localhost:3000,http://127.0.0.1:3000,{FRONTEND_URL}"
+)
+CORS_ORIGINS: List[str] = list(dict.fromkeys(
+    o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip() and o.strip() != "*"
+))
+if not CORS_ORIGINS:
+    CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+# Session & Storage Retention
+SESSION_COOKIE_NAME = os.getenv("SESSION_COOKIE_NAME", "tm_session")
+SESSION_TTL_DAYS = int(os.getenv("SESSION_TTL_DAYS", "7"))
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true" if APP_ENV == "production" and FRONTEND_URL.startswith("https://") else "false").lower() == "true"
+
+# Media Limits (free to use, protects server from unbounded consumption)
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "1024"))
+MAX_VIDEO_DURATION_SEC = int(os.getenv("MAX_VIDEO_DURATION_SEC", "7200"))  # 2 hours
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+MAX_WATERMARK_MB = 10
+
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{STORAGE_DIR / 'tmcliper.db'}")
+
+
+def get_ffmpeg_executable() -> str:
     """Detects available FFmpeg executable from imageio-ffmpeg, custom path, or PATH."""
     try:
         import imageio_ffmpeg
@@ -29,57 +74,11 @@ def get_ffmpeg_executable():
             return exe
     except Exception:
         pass
-    
-    # Check custom locations
-    custom_paths = [
-        r"C:\ffmpeg\bin\ffmpeg.exe",
-        shutil.which("ffmpeg")
-    ]
-    for p in custom_paths:
+
+    for p in [r"C:\ffmpeg\bin\ffmpeg.exe", shutil.which("ffmpeg")]:
         if p and os.path.exists(p):
             return p
     return "ffmpeg"
 
+
 FFMPEG_EXE = get_ffmpeg_executable()
-
-# Default Highlight Weights
-DEFAULT_WEIGHTS = {
-    "gameplay": 30,
-    "audio": 20,
-    "chat": 20,
-    "visual": 15,
-    "speech": 10,
-    "uniqueness": 5,
-}
-
-# Detection Profiles
-GAME_PROFILES = {
-    "GTA V": {
-        "audio_threshold_db": -12.0,
-        "visual_motion_threshold": 0.45,
-        "pre_roll_sec": 4.0,
-        "post_roll_sec": 6.0,
-        "event_keywords": ["wasted", "busted", "explosion", "chase", "stunt"]
-    },
-    "Valorant": {
-        "audio_threshold_db": -10.0,
-        "visual_motion_threshold": 0.50,
-        "pre_roll_sec": 5.0,
-        "post_roll_sec": 4.0,
-        "event_keywords": ["ace", "clutch", "headshot", "kill", "defuse"]
-    },
-    "BGMI": {
-        "audio_threshold_db": -11.0,
-        "visual_motion_threshold": 0.40,
-        "pre_roll_sec": 4.0,
-        "post_roll_sec": 5.0,
-        "event_keywords": ["knock", "kill", "airdrop", "redzone"]
-    },
-    "General": {
-        "audio_threshold_db": -12.0,
-        "visual_motion_threshold": 0.40,
-        "pre_roll_sec": 3.0,
-        "post_roll_sec": 4.0,
-        "event_keywords": ["action", "highlight"]
-    }
-}

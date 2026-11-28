@@ -1,5 +1,4 @@
 import os
-from pathlib import Path
 from cryptography.fernet import Fernet
 
 try:
@@ -9,13 +8,12 @@ except ImportError:
 
 KEY_FILE = CREDENTIALS_DIR / "token_encryption.key"
 
+
 def _get_or_create_key() -> bytes:
-    # 1. Check environment variable
-    env_key = os.getenv("GOOGLE_TOKEN_ENCRYPTION_KEY")
+    env_key = os.getenv("TOKEN_ENCRYPTION_KEY") or os.getenv("GOOGLE_TOKEN_ENCRYPTION_KEY")
     if env_key:
         return env_key.encode().strip()
-    
-    # 2. Check disk file
+
     if KEY_FILE.exists():
         try:
             with open(KEY_FILE, "rb") as f:
@@ -25,7 +23,6 @@ def _get_or_create_key() -> bytes:
         except Exception:
             pass
 
-    # 3. Generate and persist new Fernet key
     new_key = Fernet.generate_key()
     try:
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +32,9 @@ def _get_or_create_key() -> bytes:
         pass
     return new_key
 
+
 _FERNET_INSTANCE = None
+
 
 def get_fernet() -> Fernet:
     global _FERNET_INSTANCE
@@ -44,18 +43,18 @@ def get_fernet() -> Fernet:
         _FERNET_INSTANCE = Fernet(key)
     return _FERNET_INSTANCE
 
+
 def encrypt_token(plain_token: str) -> str:
-    """Encrypts a token string at rest."""
+    """Encrypts a token string at rest using Fernet."""
     if not plain_token:
         return ""
     f = get_fernet()
-    encrypted_bytes = f.encrypt(plain_token.encode("utf-8"))
-    return encrypted_bytes.decode("utf-8")
+    return f.encrypt(plain_token.encode("utf-8")).decode("utf-8")
+
 
 def decrypt_token(encrypted_token: str) -> str:
     """Decrypts an encrypted token string."""
     if not encrypted_token:
         return ""
     f = get_fernet()
-    decrypted_bytes = f.decrypt(encrypted_token.encode("utf-8"))
-    return decrypted_bytes.decode("utf-8")
+    return f.decrypt(encrypted_token.encode("utf-8")).decode("utf-8")

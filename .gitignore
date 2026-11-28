@@ -22,7 +22,10 @@ yarn-debug.log*
 
 # Database & Media storage
 *.db
+*.db.bak
+*.bak
 *.sqlite3
+storage/sessions/
 storage/recordings/*
 !storage/recordings/.gitkeep
 storage/clips/*
