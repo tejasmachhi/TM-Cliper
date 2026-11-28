@@ -65,7 +65,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": False,
             "availability_status": "exceeds_limit",
-            "availability_reason": f"Video duration exceeds the server limit of {max_min} minutes. Upload a trimmed source file instead.",
+            "availability_reason": f"Video duration exceeds the server limit of {max_min} minutes.",
         }
 
     formats = info.get("formats") or []
@@ -85,7 +85,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": True,
             "availability_status": "available",
-            "availability_reason": "Public non-DRM video stream metadata verified. You may fetch this source or upload your original file directly.",
+            "availability_reason": "Public non-DRM video stream metadata verified and ready to clip.",
         }
 
     return {
