@@ -915,42 +915,41 @@ def create_project(
     can_acquire = False
     avail_reason = ""
 
-    if req.source_url:
-        if not is_valid_youtube_url(req.source_url):
-            return _error_response(
-                YOUTUBE_METADATA_FAILED,
-                "Please enter a valid supported YouTube video URL.",
-                400,
-                fallback_available=False,
-            )
-        try:
-            raw_meta = get_youtube_metadata(req.source_url)
-        except YouTubeExtractionError as yte:
-            return _error_response(
-                yte.error_code,
-                yte.message,
-                yte.http_status,
-                fallback_available=yte.fallback_available,
-                retryable=yte.retryable,
-                partial_metadata=yte.partial_metadata,
-            )
-        title = req.project_name or raw_meta.get("title") or title
-        duration = int(raw_meta.get("duration") or 0)
-        thumb = raw_meta.get("thumbnail")
-        channel = raw_meta.get("channel_name", "")
-        views = int(raw_meta.get("view_count") or 0)
-        likes = int(raw_meta.get("like_count") or 0)
-        comments = int(raw_meta.get("comment_count") or 0)
-        can_acquire = bool(raw_meta.get("can_acquire_direct"))
-        avail_reason = raw_meta.get("availability_reason", "")
+    if not req.source_url or not is_valid_youtube_url(req.source_url):
+        return _error_response(
+            YOUTUBE_METADATA_FAILED,
+            "Please enter a valid supported YouTube video URL.",
+            400,
+            fallback_available=False,
+        )
+    try:
+        raw_meta = get_youtube_metadata(req.source_url)
+    except YouTubeExtractionError as yte:
+        return _error_response(
+            yte.error_code,
+            yte.message,
+            yte.http_status,
+            fallback_available=False,
+            retryable=yte.retryable,
+            partial_metadata=yte.partial_metadata,
+        )
+    title = req.project_name or raw_meta.get("title") or title
+    duration = int(raw_meta.get("duration") or 0)
+    thumb = raw_meta.get("thumbnail")
+    channel = raw_meta.get("channel_name", "")
+    views = int(raw_meta.get("view_count") or 0)
+    likes = int(raw_meta.get("like_count") or 0)
+    comments = int(raw_meta.get("comment_count") or 0)
+    can_acquire = bool(raw_meta.get("can_acquire_direct"))
+    avail_reason = raw_meta.get("availability_reason", "")
 
     proj_id = f"prj-{uuid.uuid4().hex[:8]}"
     project = Project(
         id=proj_id,
         session_id=session.id,
         project_name=title,
-        source_url=req.source_url,
-        source_type=req.source_type or "youtube",
+        source_url=req.source_url.strip(),
+        source_type="youtube",
         creation_mode=req.mode,
         video_title=title,
         video_duration=duration,

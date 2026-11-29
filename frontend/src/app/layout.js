@@ -8,7 +8,7 @@ export const metadata = {
     template: '%s | TM Clipper',
   },
   description:
-    'Paste a YouTube video link or upload a video, generate short clips or full-length vertical conversions, customize watermarks and subtitles, and publish to YouTube, Instagram, and Facebook.',
+    'Paste a YouTube video link, generate short clips or full-length vertical conversions, customize watermarks and subtitles, and publish to YouTube, Instagram, and Facebook.',
 };
 
 export default function RootLayout({ children }) {

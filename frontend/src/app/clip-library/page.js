@@ -154,7 +154,7 @@ export default function ClipLibraryPage() {
         <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
           <p style={{ fontWeight: 700, marginBottom: '8px' }}>No clips in your session yet</p>
           <p style={{ fontSize: '13px', marginBottom: '16px' }}>
-            Paste a YouTube link or upload a video in the workspace to generate clips.
+            Paste a YouTube link in the workspace to generate clips.
           </p>
           <Link href="/" className="btn btn-sm" style={{ background: '#7c3aed', color: '#fff', fontWeight: 700 }}>
             Go to Workspace
