@@ -75,7 +75,9 @@ MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "1" if APP_ENV == "pr
 # Server-side YouTube extraction configuration (cookies and keys are never exposed to clients or logged)
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
 YOUTUBE_COOKIES_FILE = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
+YOUTUBE_COOKIES = os.getenv("YOUTUBE_COOKIES", "").strip()
 YOUTUBE_COOKIES_B64 = os.getenv("YOUTUBE_COOKIES_B64", "").strip()
+YOUTUBE_PROXY_URL = os.getenv("YOUTUBE_PROXY_URL", "").strip()
 YOUTUBE_PLAYER_CLIENTS = [
     c.strip()
     for c in os.getenv("YOUTUBE_PLAYER_CLIENTS", "android,ios,web").split(",")

@@ -17,10 +17,12 @@ try:
         FFMPEG_EXE,
         MAX_VIDEO_DURATION_SEC,
         YOUTUBE_API_KEY,
+        YOUTUBE_COOKIES,
         YOUTUBE_COOKIES_B64,
         YOUTUBE_COOKIES_FILE,
         YOUTUBE_METADATA_TIMEOUT_SEC,
         YOUTUBE_PLAYER_CLIENTS,
+        YOUTUBE_PROXY_URL,
         YOUTUBE_RETRY_ATTEMPTS,
         YOUTUBE_RETRY_BACKOFF_SEC,
     )
@@ -30,10 +32,12 @@ except ImportError:
         FFMPEG_EXE,
         MAX_VIDEO_DURATION_SEC,
         YOUTUBE_API_KEY,
+        YOUTUBE_COOKIES,
         YOUTUBE_COOKIES_B64,
         YOUTUBE_COOKIES_FILE,
         YOUTUBE_METADATA_TIMEOUT_SEC,
         YOUTUBE_PLAYER_CLIENTS,
+        YOUTUBE_PROXY_URL,
         YOUTUBE_RETRY_ATTEMPTS,
         YOUTUBE_RETRY_BACKOFF_SEC,
     )
@@ -80,11 +84,12 @@ class YouTubeExtractionError(Exception):
 
 
 def sanitize_log_message(text: str) -> str:
-    """Removes local cookie paths, credential strings, and query tokens from log lines."""
+    """Removes local cookie paths, proxy credentials, and query tokens from log lines."""
     if not text:
         return ""
     cleaned = re.sub(r"([A-Za-z]:)?[^\s'\"]*cookie[^\s'\"]*", "[redacted-cookie-path]", str(text), flags=re.IGNORECASE)
     cleaned = re.sub(r"(Cookie|Authorization|Set-Cookie)\s*:\s*[^\r\n]+", r"\1: [redacted]", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(https?|socks5h?)://[^:\s/@]+:[^@\s/@]+@", r"\1://[redacted]@", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"([?&](?:token|st|key|signature|sig|auth)=)[^&\s]+", r"\1[redacted]", cleaned, flags=re.IGNORECASE)
     return cleaned
 
@@ -92,6 +97,7 @@ def sanitize_log_message(text: str) -> str:
 def resolve_server_cookie_file() -> Optional[str]:
     """
     Returns an existing server-side cookiefile path if explicitly configured by the operator.
+    Supports YOUTUBE_COOKIES_FILE, YOUTUBE_COOKIES (raw Netscape text), or YOUTUBE_COOKIES_B64 (base64 or raw).
     Never logs cookie contents or paths and never reads browser cookies automatically.
     """
     if YOUTUBE_COOKIES_FILE:
@@ -99,12 +105,19 @@ def resolve_server_cookie_file() -> Optional[str]:
         if cand.is_file() and os.access(cand, os.R_OK):
             return str(cand)
 
-    if YOUTUBE_COOKIES_B64:
+    raw_env_val = YOUTUBE_COOKIES or YOUTUBE_COOKIES_B64
+    if raw_env_val:
         with _COOKIE_LOCK:
             try:
                 if not _COOKIES_B64_PATH.exists() or _COOKIES_B64_PATH.stat().st_size == 0:
-                    cleaned_b64 = re.sub(r"\s+", "", YOUTUBE_COOKIES_B64)
-                    raw_bytes = base64.b64decode(cleaned_b64.encode("ascii"), validate=True)
+                    if raw_env_val.lstrip().startswith("#") or "\t" in raw_env_val:
+                        normalized = raw_env_val.replace("\r\n", "\n").strip() + "\n"
+                        raw_bytes = normalized.encode("utf-8")
+                    else:
+                        cleaned_b64 = re.sub(r"\s+", "", raw_env_val)
+                        raw_bytes = base64.b64decode(cleaned_b64.encode("ascii"), validate=True)
+                        # Ensure Unix LF line endings for Netscape cookies on Linux containers
+                        raw_bytes = raw_bytes.replace(b"\r\n", b"\n")
                     _COOKIES_B64_PATH.parent.mkdir(parents=True, exist_ok=True)
                     with open(_COOKIES_B64_PATH, "wb") as f:
                         f.write(raw_bytes)
@@ -131,6 +144,12 @@ def build_ydl_base_opts(
     elif shutil.which("node"):
         js_runtimes["node"] = {}
 
+    cookie_path = resolve_server_cookie_file()
+    if cookie_path and not os.getenv("YOUTUBE_PLAYER_CLIENTS", "").strip():
+        clients = ["web", "mweb"]
+    else:
+        clients = list(YOUTUBE_PLAYER_CLIENTS)
+
     opts: Dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
@@ -138,13 +157,14 @@ def build_ydl_base_opts(
         "socket_timeout": max(5, int(socket_timeout)),
         "retries": 2,
         "fragment_retries": 2,
-        "extractor_args": {"youtube": {"player_client": list(YOUTUBE_PLAYER_CLIENTS)}},
+        "extractor_args": {"youtube": {"player_client": clients}},
         "remote_components": ["ejs:github"],
         "ffmpeg_location": FFMPEG_EXE,
     }
     if js_runtimes:
         opts["js_runtimes"] = js_runtimes
-    cookie_path = resolve_server_cookie_file()
+    if YOUTUBE_PROXY_URL:
+        opts["proxy"] = YOUTUBE_PROXY_URL
     if cookie_path:
         opts["cookiefile"] = cookie_path
     if extra_opts:

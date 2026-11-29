@@ -68,6 +68,7 @@ try:
     from backend.services.youtube_service import (
         get_youtube_metadata,
         is_valid_youtube_url,
+        resolve_server_cookie_file,
         YouTubeExtractionError,
         YOUTUBE_METADATA_FAILED,
         YOUTUBE_DOWNLOAD_FAILED,
@@ -131,6 +132,7 @@ except ImportError:
     from services.youtube_service import (
         get_youtube_metadata,
         is_valid_youtube_url,
+        resolve_server_cookie_file,
         YouTubeExtractionError,
         YOUTUBE_METADATA_FAILED,
         YOUTUBE_DOWNLOAD_FAILED,
@@ -186,7 +188,12 @@ _PROCESSING_SEMAPHORE = threading.Semaphore(MAX_CONCURRENT_JOBS)
 @app.get("/api/health")
 def health_check():
     """Lightweight health check for Render Free and uptime monitoring."""
-    return {"status": "ok", "service": "tm-clipper-backend"}
+    return {
+        "status": "ok",
+        "service": "tm-clipper-backend",
+        "deno_available": bool(shutil.which("deno")),
+        "youtube_cookies_configured": bool(resolve_server_cookie_file()),
+    }
 
 
 @app.on_event("startup")
@@ -390,6 +397,8 @@ def get_system_status(
         "status": "online",
         "capabilities": {
             "ffmpeg_available": bool(FFMPEG_EXE),
+            "deno_available": bool(shutil.which("deno")),
+            "youtube_cookies_configured": bool(resolve_server_cookie_file()),
             "local_stt_available": is_local_stt_available(),
             "max_upload_mb": MAX_UPLOAD_MB,
             "max_video_duration_sec": MAX_VIDEO_DURATION_SEC,
