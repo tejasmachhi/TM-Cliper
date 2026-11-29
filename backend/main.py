@@ -40,6 +40,7 @@ try:
         MAX_UPLOAD_MB,
         MAX_VIDEO_DURATION_SEC,
         MAX_WATERMARK_MB,
+        MAX_CONCURRENT_JOBS,
         FFMPEG_EXE,
     )
     from backend.database.session import engine, Base, get_db, SessionLocal, run_safe_migrations
@@ -95,6 +96,7 @@ except ImportError:
         MAX_UPLOAD_MB,
         MAX_VIDEO_DURATION_SEC,
         MAX_WATERMARK_MB,
+        MAX_CONCURRENT_JOBS,
         FFMPEG_EXE,
     )
     from database.session import engine, Base, get_db, SessionLocal, run_safe_migrations
@@ -161,7 +163,15 @@ app.include_router(youtube_router, prefix="/api/youtube", tags=["YouTube Integra
 app.include_router(social_router)
 
 # Concurrency cap for background FFmpeg processing
-_PROCESSING_SEMAPHORE = threading.Semaphore(2)
+_PROCESSING_SEMAPHORE = threading.Semaphore(MAX_CONCURRENT_JOBS)
+
+
+@app.get("/")
+@app.get("/health")
+@app.get("/api/health")
+def health_check():
+    """Lightweight health check for Render Free and uptime monitoring."""
+    return {"status": "ok", "service": "tm-clipper-backend"}
 
 
 @app.on_event("startup")

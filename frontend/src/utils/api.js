@@ -1,5 +1,17 @@
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
-const BACKEND_ORIGIN = (process.env.NEXT_PUBLIC_BACKEND_ORIGIN || '').replace(/\/+$/, '');
+function normalizeApiBase(raw) {
+  const trimmed = (raw || '/api').trim().replace(/\/+$/, '');
+  if (trimmed === '/api' || trimmed.endsWith('/api')) return trimmed;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return `${trimmed}/api`;
+  }
+  return trimmed;
+}
+
+const API_BASE = normalizeApiBase(process.env.NEXT_PUBLIC_API_URL);
+const BACKEND_ORIGIN = (
+  process.env.NEXT_PUBLIC_BACKEND_ORIGIN ||
+  (API_BASE.startsWith('http') ? API_BASE.replace(/\/api$/, '') : '')
+).replace(/\/+$/, '');
 
 export function getApiBaseUrl() {
   return API_BASE;

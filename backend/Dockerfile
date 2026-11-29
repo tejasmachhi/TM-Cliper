@@ -12,7 +12,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /app/storage/sessions /app/storage/credentials /app/storage/projects
+RUN mkdir -p /app/storage/sessions /app/storage/credentials /app/storage/projects \
+    && chmod -R 777 /app/storage
 
 ENV PORT=8000
 EXPOSE 8000

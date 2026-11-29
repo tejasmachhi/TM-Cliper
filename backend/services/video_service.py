@@ -6,11 +6,11 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List
 
 try:
-    from backend.config import FFMPEG_EXE, BASE_DIR
+    from backend.config import FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
     from backend.services.media_source_service import get_isolated_project_dirs
     from backend.services.watermark_service import build_filter_args
 except ImportError:
-    from config import FFMPEG_EXE, BASE_DIR
+    from config import FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
     from services.media_source_service import get_isolated_project_dirs
     from services.watermark_service import build_filter_args
 
@@ -135,8 +135,10 @@ def render_video_segment(
         "-c:a", "aac",
         "-b:a", "192k",
         "-movflags", "+faststart",
-        output_path,
     ])
+    if FFMPEG_THREADS > 0:
+        cmd.extend(["-threads", str(FFMPEG_THREADS)])
+    cmd.append(output_path)
 
     res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
     if res.returncode != 0 or not os.path.exists(output_path) or os.path.getsize(output_path) < 1000:

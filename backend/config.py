@@ -64,7 +64,13 @@ ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_WATERMARK_MB = 10
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{STORAGE_DIR / 'tmcliper.db'}")
+_raw_db_url = os.getenv("DATABASE_URL", f"sqlite:///{STORAGE_DIR / 'tmcliper.db'}")
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = "postgresql://" + _raw_db_url[len("postgres://"):]
+DATABASE_URL = _raw_db_url
+
+FFMPEG_THREADS = int(os.getenv("FFMPEG_THREADS", "2" if APP_ENV == "production" else "0"))
+MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "1" if APP_ENV == "production" else "2"))
 
 
 def get_ffmpeg_executable() -> str:
