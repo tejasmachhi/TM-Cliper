@@ -61,7 +61,6 @@ try:
         get_session_storage_dir,
     )
     from backend.core.security import (
-        validate_video_filename,
         validate_image_filename,
         safe_resolve_path,
         check_rate_limit,
@@ -125,7 +124,6 @@ except ImportError:
         get_session_storage_dir,
     )
     from core.security import (
-        validate_video_filename,
         validate_image_filename,
         safe_resolve_path,
         check_rate_limit,
@@ -485,226 +483,6 @@ def preview_uploaded_or_project_video(
     }
 
 
-async def _save_uploaded_video(
-    file: UploadFile,
-    session: AnonymousSession,
-    project_name: Optional[str],
-    db: Session,
-    project_id: Optional[str] = None,
-    source_url: Optional[str] = None,
-) -> Project:
-    existing_project: Optional[Project] = None
-    if project_id:
-        existing_project = verify_project_owner(project_id, session, db)
-        proj_id = existing_project.id
-    else:
-        proj_id = f"prj-{uuid.uuid4().hex[:8]}"
-
-    safe_name = validate_video_filename(file.filename or "uploaded_video.mp4")
-    dirs = get_isolated_project_dirs(session.id, proj_id)
-    dest_path = dirs["source"] / safe_name
-
-    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
-    written = 0
-    try:
-        with open(dest_path, "wb") as out_f:
-            while True:
-                chunk = await file.read(1024 * 1024)
-                if not chunk:
-                    break
-                written += len(chunk)
-                if written > max_bytes:
-                    out_f.close()
-                    if not existing_project:
-                        shutil.rmtree(dirs["root"], ignore_errors=True)
-                    elif dest_path.exists():
-                        dest_path.unlink(missing_ok=True)
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"File exceeds the maximum upload size of {MAX_UPLOAD_MB} MB.",
-                    )
-                out_f.write(chunk)
-    except HTTPException:
-        raise
-    except Exception:
-        if not existing_project:
-            shutil.rmtree(dirs["root"], ignore_errors=True)
-        elif dest_path.exists():
-            dest_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="Failed to store uploaded video.")
-
-    info = probe_video_info(str(dest_path))
-    duration = int(info.get("duration_sec") or 0)
-    if duration <= 0:
-        if not existing_project:
-            shutil.rmtree(dirs["root"], ignore_errors=True)
-        elif dest_path.exists():
-            dest_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=400, detail="This video format is not supported or the file is unreadable.")
-    if duration > MAX_VIDEO_DURATION_SEC:
-        if not existing_project:
-            shutil.rmtree(dirs["root"], ignore_errors=True)
-        elif dest_path.exists():
-            dest_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Video duration exceeds the {MAX_VIDEO_DURATION_SEC // 60}-minute limit.",
-        )
-
-    thumb_path = dirs["thumbnails"] / "source_thumb.jpg"
-    generate_thumbnail(str(dest_path), str(thumb_path), seek_sec=min(2.0, duration * 0.25))
-
-    rel_video = os.path.relpath(dest_path, BASE_DIR).replace("\\", "/")
-    rel_thumb = os.path.relpath(thumb_path, BASE_DIR).replace("\\", "/") if thumb_path.exists() else None
-    clean_source_url = source_url.strip() if source_url and is_valid_youtube_url(source_url.strip()) else None
-
-    if existing_project:
-        if clean_source_url and not existing_project.source_url:
-            existing_project.source_url = clean_source_url
-        if project_name and not existing_project.video_title:
-            existing_project.video_title = project_name
-        existing_project.video_duration = duration
-        if rel_thumb:
-            existing_project.video_thumbnail = rel_thumb
-        existing_project.video_filepath = rel_video
-        existing_project.source_available = True
-        existing_project.source_reason = "Local video file uploaded for processing."
-        existing_project.status = "ready"
-
-        job = db.query(AnalysisJob).filter(AnalysisJob.project_id == existing_project.id).first()
-        if job:
-            job.job_status = "READY"
-            job.progress = 0
-            job.error_code = None
-            job.error_message = None
-            job.cancelled = False
-            job.current_stage = "Source video uploaded and ready"
-        db.commit()
-        db.refresh(existing_project)
-        return existing_project
-
-    project = Project(
-        id=proj_id,
-        session_id=session.id,
-        project_name=project_name or Path(safe_name).stem,
-        source_url=clean_source_url,
-        source_type="upload",
-        creation_mode="ai_auto",
-        video_title=project_name or safe_name,
-        video_duration=duration,
-        video_thumbnail=rel_thumb,
-        video_filepath=rel_video,
-        source_available=True,
-        source_reason="User-uploaded video file ready.",
-        status="ready",
-    )
-    db.add(project)
-
-    v_meta = VideoMetadata(
-        id=f"vm-{uuid.uuid4().hex[:8]}",
-        project_id=proj_id,
-        channel_name="Uploaded Video" if not clean_source_url else "YouTube + Uploaded File",
-        metadata_json=json.dumps({
-            "width": info["width"],
-            "height": info["height"],
-            "fps": info["fps"],
-            "has_audio": info["has_audio"],
-            "file_size_mb": round(written / (1024 * 1024), 2),
-            "original_source_url": clean_source_url,
-        }),
-    )
-    db.add(v_meta)
-
-    job = AnalysisJob(
-        id=f"job-{uuid.uuid4().hex[:8]}",
-        project_id=proj_id,
-        session_id=session.id,
-        job_status="READY",
-        progress=0,
-        current_stage="Source video uploaded and ready",
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(project)
-    return project
-
-
-@app.post("/api/videos/upload")
-async def upload_video(
-    request: Request,
-    file: UploadFile = File(...),
-    project_name: Optional[str] = Form(None),
-    project_id: Optional[str] = Form(None),
-    source_url: Optional[str] = Form(None),
-    auto_process: bool = Form(False),
-    mode: str = Form("ai_auto"),
-    aspect_ratio: str = Form("9:16"),
-    resolution: str = Form("1080p"),
-    crop_mode: str = Form("crop"),
-    num_clips: int = Form(5),
-    target_duration: int = Form(30),
-    session: AnonymousSession = Depends(get_or_create_session),
-    db: Session = Depends(get_db),
-):
-    check_rate_limit(request, "upload", max_requests=20, window_sec=60)
-    project = await _save_uploaded_video(
-        file,
-        session,
-        project_name,
-        db,
-        project_id=project_id,
-        source_url=source_url,
-    )
-
-    if auto_process:
-        opts = {
-            "mode": mode,
-            "aspect_ratio": aspect_ratio,
-            "resolution": resolution,
-            "crop_mode": crop_mode,
-            "num_clips": num_clips,
-            "target_duration": target_duration,
-        }
-        _launch_processing_thread(project.id, session.id, opts, db)
-
-    return {
-        "status": "success",
-        "project_id": project.id,
-        "video_duration": project.video_duration,
-        "video_title": project.video_title or project.project_name,
-        "original_source_url": project.source_url,
-        "source_available": True,
-        "source_url": f"/api/projects/{project.id}/source",
-        "thumbnail_url": f"/api/projects/{project.id}/thumbnail",
-    }
-
-
-@app.post("/api/projects/upload")
-async def upload_video_legacy_alias(
-    request: Request,
-    file: UploadFile = File(...),
-    project_name: Optional[str] = Form(None),
-    aspect_ratio: str = Form("9:16"),
-    min_clips: int = Form(5),
-    session: AnonymousSession = Depends(get_or_create_session),
-    db: Session = Depends(get_db),
-):
-    return await upload_video(
-        request=request,
-        file=file,
-        project_name=project_name,
-        auto_process=True,
-        mode="ai_auto",
-        aspect_ratio=aspect_ratio,
-        resolution="1080p",
-        crop_mode="crop",
-        num_clips=min_clips,
-        target_duration=30,
-        session=session,
-        db=db,
-    )
-
-
 # ----------------- BACKGROUND VIDEO PROCESSING PIPELINE -----------------
 def _is_job_cancelled(db: Session, job_id: str) -> bool:
     db.expire_all()
@@ -810,8 +588,9 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
 
             if not source_media_path or not os.path.exists(source_media_path):
                 job.job_status = "FAILED"
-                job.error_message = "No source video file is available. Please upload your original video file."
-                job.current_stage = "Missing source video"
+                job.error_code = YOUTUBE_DOWNLOAD_FAILED
+                job.error_message = "Could not acquire the YouTube source video. Please check the URL or retry."
+                job.current_stage = "Missing YouTube source"
                 project.status = "failed"
                 db.commit()
                 return

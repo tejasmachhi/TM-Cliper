@@ -132,48 +132,6 @@ export async function fetchApi(endpoint, options = {}) {
   }
 }
 
-export function uploadWithProgress(endpoint, formData, onProgress) {
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const url = `${API_BASE}${cleanEndpoint}`;
-
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', url, true);
-    xhr.withCredentials = true;
-    const sessionToken = getStoredSessionToken();
-    if (sessionToken) xhr.setRequestHeader('X-Session-Token', sessionToken);
-
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable && typeof onProgress === 'function') {
-        onProgress(Math.round((evt.loaded / evt.total) * 100));
-      }
-    };
-
-    xhr.onload = () => {
-      const returnedToken = xhr.getResponseHeader && xhr.getResponseHeader('X-Session-Token');
-      if (returnedToken) saveSessionToken(returnedToken);
-
-      let data = {};
-      try {
-        data = JSON.parse(xhr.responseText || '{}');
-      } catch {
-        data = {};
-      }
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(data);
-      } else {
-        reject(new ApiError(data.message || data.detail || `Upload failed (${xhr.status})`, xhr.status, classifyHttpError(xhr.status), data));
-      }
-    };
-
-    xhr.onerror = () => {
-      reject(new ApiError('Network error during video upload.', 0, 'network'));
-    };
-
-    xhr.send(formData);
-  });
-}
-
 export const api = {
   getMediaUrl,
 
@@ -185,7 +143,6 @@ export const api = {
 
   // Video Ingestion & Preview
   previewYoutube: (url) => fetchApi('/youtube/preview', { method: 'POST', body: JSON.stringify({ url }) }),
-  uploadVideo: (formData, onProgress) => uploadWithProgress('/videos/upload', formData, onProgress),
   previewVideoInfo: (formData) => fetchApi('/videos/preview', { method: 'POST', body: formData }),
 
   // Projects & Processing

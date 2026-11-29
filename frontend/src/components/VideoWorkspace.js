@@ -25,7 +25,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const [fetchingMeta, setFetchingMeta] = useState(false);
   const [metaError, setMetaError] = useState('');
   const [youtubeMeta, setYoutubeMeta] = useState(null);
-  const [uploadedProject, setUploadedProject] = useState(null);
   const [confirmedRights, setConfirmedRights] = useState(true);
 
   const [mode, setMode] = useState('ai_auto'); // 'ai_auto' | 'manual' | 'full_convert'
@@ -120,15 +119,21 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
         .then((res) => {
           setCurrentProjectId(res.id);
           if (res.source_url) setYoutubeUrl(res.source_url);
-          if (res.source_type === 'upload' || res.source_stream_url) {
-            setUploadedProject({
-              project_id: res.id,
-              video_title: res.video_title || res.project_name,
-              video_duration: res.video_duration,
-              source_url: api.getMediaUrl(res.source_stream_url),
-              original_source_url: res.source_url || '',
+          if (res.video_title || res.project_name) {
+            const vidMatch = (res.source_url || '').match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+            const vidId = vidMatch ? vidMatch[1] : '';
+            setYoutubeMeta({
+              video_id: vidId,
+              title: res.video_title || res.project_name,
+              duration: res.video_duration || 0,
+              channel_name: res.metadata?.channel_name || 'YouTube',
+              embed_url: vidId ? `https://www.youtube.com/embed/${vidId}` : '',
+              thumbnail: vidId ? `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg` : '',
+              can_acquire_direct: Boolean(res.source_available),
+              availability_reason: res.source_reason || '',
             });
-          } else if (res.job?.status === 'FAILED') {
+          }
+          if (res.job?.status === 'FAILED') {
             setExtractError({
               code: res.job.error_code || 'YOUTUBE_DOWNLOAD_FAILED',
               message: res.job.error || 'This video cannot currently be processed from this server.',
@@ -159,14 +164,13 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
       const res = await api.previewYoutube(urlToFetch);
       if (res?.metadata) {
         setYoutubeMeta(res.metadata);
-        setUploadedProject(null);
         const dur = Math.max(10, Number(res.metadata.duration) || 60);
         setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
         toast.success(res.message || 'Video information loaded successfully.');
         setStep(2);
       }
     } catch (err) {
-      if (err?.fallbackAvailable || err?.partialMetadata) {
+      if (err?.partialMetadata || err?.errorCode) {
         setYoutubeMeta(
           err.partialMetadata || {
             title: 'YouTube Video',
@@ -176,7 +180,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             availability_reason: err.message || 'This video cannot currently be processed from this server.',
           }
         );
-        setUploadedProject(null);
         setExtractError({
           code: err.errorCode || 'YOUTUBE_METADATA_FAILED',
           message: err.message || 'This video cannot currently be processed from this server.',
@@ -190,21 +193,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     } finally {
       setFetchingMeta(false);
     }
-  };
-
-  const handleVideoUploaded = (res) => {
-    setUploadedProject({
-      ...res,
-      source_url: api.getMediaUrl(res.source_url),
-      original_source_url: res.original_source_url || youtubeUrl.trim(),
-    });
-    setYoutubeMeta(null);
-    setExtractError(null);
-    setJobError('');
-    setCurrentProjectId(res.project_id);
-    const dur = Math.max(10, Number(res.video_duration) || 60);
-    setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
-    toast.success('Video uploaded and ready.');
   };
 
   const buildProcessingPayload = () => ({
@@ -224,7 +212,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   });
 
   const handleStartProcessing = async () => {
-    if (!uploadedProject && !confirmedRights) {
+    if (!confirmedRights) {
       toast.warning('Please confirm you have authorization to process this video.');
       return;
     }
@@ -239,10 +227,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     const payload = buildProcessingPayload();
 
     try {
-      if (uploadedProject?.project_id) {
-        await api.processProject(uploadedProject.project_id, payload);
-        setCurrentProjectId(uploadedProject.project_id);
-      } else if (currentProjectId) {
+      if (currentProjectId) {
         await api.retryProject(currentProjectId, payload);
       } else {
         const res = await api.createProject({
@@ -328,17 +313,14 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const resetWorkspace = () => {
     setStep(1);
     setYoutubeMeta(null);
-    setUploadedProject(null);
     setCurrentProjectId(null);
     setGeneratedClips([]);
     setJobError('');
     setExtractError(null);
   };
 
-  const activeDuration = uploadedProject?.video_duration || youtubeMeta?.duration || 120;
-  const activeThumbnail = uploadedProject
-    ? api.getMediaUrl(`/api/projects/${uploadedProject.project_id}/thumbnail`)
-    : youtubeMeta?.thumbnail || '';
+  const activeDuration = youtubeMeta?.duration || 120;
+  const activeThumbnail = youtubeMeta?.thumbnail || '';
 
   return (
     <div className="workspace-container">
@@ -378,8 +360,6 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
         <>
           <VideoPreview
             metadata={youtubeMeta}
-            sourceType={uploadedProject ? 'upload' : 'youtube'}
-            uploadedProject={uploadedProject}
             onChangeSource={resetWorkspace}
             extractErrorCode={extractError?.code || null}
           />
@@ -387,29 +367,32 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
           {(jobError || extractError) && (
             <div
               style={{
-                padding: '12px 16px',
+                padding: '14px 16px',
                 borderRadius: '6px',
                 border: '1.5px solid #ef4444',
                 background: 'rgba(239, 68, 68, 0.08)',
                 color: '#ef4444',
                 fontSize: '13.5px',
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '12px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: '1 1 260px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: '1 1 280px' }}>
                 <AlertCircle size={17} style={{ marginTop: '2px', flexShrink: 0 }} />
                 <div>
                   <div style={{ fontWeight: 700 }}>
                     {extractError?.code === 'YOUTUBE_BOT_VERIFICATION_REQUIRED'
-                      ? 'YouTube requires additional verification.'
+                      ? 'YouTube verification blocked extraction.'
                       : 'This video cannot currently be processed.'}
                   </div>
-                  <div style={{ fontSize: '12.5px', marginTop: '2px' }}>
-                    {jobError || extractError?.message || 'Please check your server configuration or retry.'}
+                  <div style={{ fontSize: '12.5px', marginTop: '3px' }}>
+                    {jobError || extractError?.message}
+                  </div>
+                  <div style={{ fontSize: '12px', marginTop: '6px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    Troubleshooting: Confirm the URL points to a public, non-age-restricted YouTube video. If hosted on a cloud server whose IP is challenged by YouTube, configure server-side authorized cookies (<code>YOUTUBE_COOKIES_B64</code>) or retry later.
                   </div>
                 </div>
               </div>
@@ -432,7 +415,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
 
           {mode === 'manual' && (
             <TimelineEditor
-              sourceUrl={uploadedProject?.source_url || ''}
+              sourceUrl={currentProjectId && youtubeMeta?.can_acquire_direct ? api.getProjectSourceUrl(currentProjectId) : ''}
               duration={activeDuration}
               clips={manualClips}
               onChange={setManualClips}
@@ -440,7 +423,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
           )}
 
           <CustomizationStudio
-            projectId={uploadedProject?.project_id || currentProjectId}
+            projectId={currentProjectId}
             aspectRatio={settings.aspect_ratio}
             cropMode={settings.crop_mode}
             thumbnailUrl={activeThumbnail}
@@ -454,41 +437,39 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             onChangeSubtitleStyle={setSubtitleStyle}
           />
 
-          {!uploadedProject && (
+          <div
+            onClick={() => setConfirmedRights(!confirmedRights)}
+            style={{
+              padding: '12px 16px',
+              borderRadius: '6px',
+              border: `1.5px solid ${confirmedRights ? '#7c3aed' : 'var(--border-color)'}`,
+              background: 'var(--bg-card)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              cursor: 'pointer',
+            }}
+          >
             <div
-              onClick={() => setConfirmedRights(!confirmedRights)}
               style={{
-                padding: '12px 16px',
-                borderRadius: '6px',
-                border: `1.5px solid ${confirmedRights ? '#7c3aed' : 'var(--border-color)'}`,
-                background: 'var(--bg-card)',
+                width: '18px',
+                height: '18px',
+                borderRadius: '4px',
+                background: confirmedRights ? '#7c3aed' : 'var(--bg-input)',
+                border: `1.5px solid ${confirmedRights ? '#7c3aed' : 'var(--border-dark)'}`,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                cursor: 'pointer',
+                justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <div
-                style={{
-                  width: '18px',
-                  height: '18px',
-                  borderRadius: '4px',
-                  background: confirmedRights ? '#7c3aed' : 'var(--bg-input)',
-                  border: `1.5px solid ${confirmedRights ? '#7c3aed' : 'var(--border-dark)'}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                {confirmedRights && <Check size={12} color="#fff" strokeWidth={3} />}
-              </div>
-              <ShieldCheck size={16} color="#22c55e" />
-              <span style={{ fontSize: '13px', fontWeight: 500 }}>
-                I confirm I am authorized to access and process this video.
-              </span>
+              {confirmedRights && <Check size={12} color="#fff" strokeWidth={3} />}
             </div>
-          )}
+            <ShieldCheck size={16} color="#22c55e" />
+            <span style={{ fontSize: '13px', fontWeight: 500 }}>
+              I confirm I am authorized to access and process this video.
+            </span>
+          </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <button type="button" onClick={resetWorkspace} className="btn btn-secondary">
@@ -497,7 +478,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             <button
               type="button"
               onClick={handleStartProcessing}
-              disabled={!uploadedProject && Boolean(youtubeMeta && !youtubeMeta.can_acquire_direct)}
+              disabled={Boolean(youtubeMeta && !youtubeMeta.can_acquire_direct)}
               className="btn"
               style={{
                 background: '#7c3aed',
@@ -505,8 +486,8 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
                 fontWeight: 700,
                 height: '42px',
                 padding: '0 24px',
-                opacity: !uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct ? 0.55 : 1,
-                cursor: !uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct ? 'not-allowed' : 'pointer',
+                opacity: youtubeMeta && !youtubeMeta.can_acquire_direct ? 0.55 : 1,
+                cursor: youtubeMeta && !youtubeMeta.can_acquire_direct ? 'not-allowed' : 'pointer',
               }}
             >
               <Sparkles size={16} />

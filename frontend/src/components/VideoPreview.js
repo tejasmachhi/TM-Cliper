@@ -5,57 +5,9 @@ import { formatDuration, formatCount } from '@/utils/format';
 
 export default function VideoPreview({
   metadata,
-  sourceType,
-  uploadedProject,
   onChangeSource,
   extractErrorCode = null,
 }) {
-  if (sourceType === 'upload' && uploadedProject) {
-    return (
-      <div className="card">
-        <div className="card-header">
-          <div className="card-title">
-            <CheckCircle2 size={18} color="#22c55e" />
-            <span>Uploaded Video Ready</span>
-          </div>
-          <button type="button" onClick={onChangeSource} className="btn btn-secondary btn-sm">
-            Change Source
-          </button>
-        </div>
-        <div className="card-body">
-          <div className="video-source-grid">
-            <div style={{ background: '#000', borderRadius: '6px', overflow: 'hidden', border: '1.5px solid var(--border-color)' }}>
-              <video
-                src={uploadedProject.source_url}
-                controls
-                style={{ width: '100%', maxHeight: '280px', display: 'block' }}
-              />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                {uploadedProject.video_title}
-              </h3>
-              <div style={{ display: 'flex', gap: '14px', fontSize: '13px', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Clock size={14} /> {formatDuration(uploadedProject.video_duration)}
-                </span>
-                <span className="badge green">Direct Local Source</span>
-              </div>
-              <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', padding: '10px 12px', borderRadius: '6px', border: '1.5px solid rgba(34, 197, 94, 0.4)', background: 'rgba(34, 197, 94, 0.08)' }}>
-                Original video file is stored in your private session and ready for AI clipping, manual trimming, or full-length conversion.
-              </div>
-              {uploadedProject.original_source_url && (
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
-                  Original YouTube URL preserved: <strong>{uploadedProject.original_source_url}</strong>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (!metadata) return null;
 
   const canAcquire = Boolean(metadata.can_acquire_direct);

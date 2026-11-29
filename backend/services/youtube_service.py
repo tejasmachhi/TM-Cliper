@@ -2,6 +2,7 @@ import base64
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -122,7 +123,13 @@ def build_ydl_base_opts(
     socket_timeout: int = YOUTUBE_METADATA_TIMEOUT_SEC,
     extra_opts: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Builds shared, production-safe yt-dlp options."""
+    """Builds shared, production-safe yt-dlp options with supported Deno/Node JS runtime."""
+    js_runtimes: Dict[str, Dict[str, Any]] = {}
+    if shutil.which("deno"):
+        js_runtimes["deno"] = {}
+    elif shutil.which("node"):
+        js_runtimes["node"] = {}
+
     opts: Dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
@@ -131,8 +138,11 @@ def build_ydl_base_opts(
         "retries": 2,
         "fragment_retries": 2,
         "extractor_args": {"youtube": {"player_client": list(YOUTUBE_PLAYER_CLIENTS)}},
+        "remote_components": ["ejs:github"],
         "ffmpeg_location": FFMPEG_EXE,
     }
+    if js_runtimes:
+        opts["js_runtimes"] = js_runtimes
     cookie_path = resolve_server_cookie_file()
     if cookie_path:
         opts["cookiefile"] = cookie_path
