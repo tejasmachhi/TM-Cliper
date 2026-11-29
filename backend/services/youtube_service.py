@@ -15,6 +15,7 @@ try:
         CREDENTIALS_DIR,
         FFMPEG_EXE,
         MAX_VIDEO_DURATION_SEC,
+        YOUTUBE_API_KEY,
         YOUTUBE_COOKIES_B64,
         YOUTUBE_COOKIES_FILE,
         YOUTUBE_METADATA_TIMEOUT_SEC,
@@ -27,6 +28,7 @@ except ImportError:
         CREDENTIALS_DIR,
         FFMPEG_EXE,
         MAX_VIDEO_DURATION_SEC,
+        YOUTUBE_API_KEY,
         YOUTUBE_COOKIES_B64,
         YOUTUBE_COOKIES_FILE,
         YOUTUBE_METADATA_TIMEOUT_SEC,
@@ -190,18 +192,18 @@ def classify_ytdlp_error(
     ]):
         return YouTubeExtractionError(
             error_code=YOUTUBE_BOT_VERIFICATION_REQUIRED,
-            message="YouTube requires additional verification. This video cannot currently be processed. Try uploading your video file instead.",
+            message="YouTube requires additional verification. This video cannot currently be processed from this server without configured YouTube session cookies.",
             http_status=403,
-            fallback_available=True,
+            fallback_available=False,
             retryable=False,
         )
 
     if any(k in msg for k in ["private video", "this video is private"]):
         return YouTubeExtractionError(
             error_code=YOUTUBE_PRIVATE_VIDEO,
-            message="This YouTube video is private and cannot currently be processed. Try uploading your video file instead.",
+            message="This YouTube video is private and cannot currently be processed.",
             http_status=403,
-            fallback_available=True,
+            fallback_available=False,
             retryable=False,
         )
 
@@ -214,9 +216,9 @@ def classify_ytdlp_error(
     ]):
         return YouTubeExtractionError(
             error_code=YOUTUBE_REGION_RESTRICTED,
-            message="This video is region-restricted and cannot currently be processed from this server. Try uploading your video file instead.",
+            message="This video is region-restricted and cannot currently be processed from this server.",
             http_status=403,
-            fallback_available=True,
+            fallback_available=False,
             retryable=False,
         )
 
@@ -232,9 +234,9 @@ def classify_ytdlp_error(
     ]):
         return YouTubeExtractionError(
             error_code=YOUTUBE_VIDEO_UNAVAILABLE,
-            message="This video is unavailable or restricted on YouTube and cannot currently be processed. Try uploading your video file instead.",
+            message="This video is unavailable or restricted on YouTube and cannot currently be processed.",
             http_status=404,
-            fallback_available=True,
+            fallback_available=False,
             retryable=False,
         )
 
@@ -386,11 +388,132 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _parse_iso8601_duration(iso_str: str) -> int:
+    if not iso_str:
+        return 0
+    m = re.match(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", iso_str.strip())
+    if not m:
+        return 0
+    hours = int(m.group(1) or 0)
+    minutes = int(m.group(2) or 0)
+    seconds = int(m.group(3) or 0)
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def fetch_youtube_data_api_metadata(video_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Uses official YouTube Data API v3 (when YOUTUBE_API_KEY is configured) to retrieve
+    accurate duration, statistics, description timestamps, and channel details.
+    """
+    if not YOUTUBE_API_KEY or not video_id:
+        return None
+    try:
+        res = requests.get(
+            "https://www.googleapis.com/youtube/v3/videos",
+            params={
+                "part": "snippet,contentDetails,statistics,status",
+                "id": video_id,
+                "key": YOUTUBE_API_KEY,
+            },
+            timeout=8,
+        )
+        if not res.ok:
+            return None
+        items = res.json().get("items") or []
+        if not items:
+            return None
+        item = items[0]
+        snippet = item.get("snippet") or {}
+        content = item.get("contentDetails") or {}
+        stats = item.get("statistics") or {}
+        thumbs = snippet.get("thumbnails") or {}
+        thumb_url = (
+            (thumbs.get("maxres") or {}).get("url")
+            or (thumbs.get("standard") or {}).get("url")
+            or (thumbs.get("high") or {}).get("url")
+            or f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+        )
+        description = snippet.get("description") or ""
+        return {
+            "video_id": video_id,
+            "title": snippet.get("title") or f"YouTube Video ({video_id})",
+            "duration": _parse_iso8601_duration(content.get("duration", "")),
+            "thumbnail": thumb_url,
+            "channel_name": snippet.get("channelTitle") or "Unknown Channel",
+            "view_count": int(stats["viewCount"]) if stats.get("viewCount") is not None else None,
+            "like_count": int(stats["likeCount"]) if stats.get("likeCount") is not None else None,
+            "comment_count": int(stats["commentCount"]) if stats.get("commentCount") is not None else None,
+            "description": description[:1500],
+            "category": "General",
+            "tags": (snippet.get("tags") or [])[:12],
+            "chapters": [],
+            "description_timestamps": parse_timestamps_from_text(description),
+            "embed_url": f"https://www.youtube.com/embed/{video_id}",
+            "can_acquire_direct": False,
+            "availability_status": "metadata_only",
+            "availability_reason": "Video metadata loaded via YouTube Data API, but direct stream extraction on this server requires verification.",
+        }
+    except Exception as exc:
+        logger.warning("[youtube_service] YouTube Data API v3 lookup failed: %s", sanitize_log_message(str(exc)))
+        return None
+
+
+def fetch_youtube_transcript_cues(video_id: str, languages: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """Fetches timestamped public captions via youtube-transcript-api (v0.6+ or v1.x)."""
+    if not video_id:
+        return []
+    langs = languages or ["en", "en-US", "hi", "a.en"]
+    try:
+        from youtube_transcript_api import YouTubeTranscriptApi
+    except ImportError:
+        return []
+
+    raw_items = None
+    try:
+        api_obj = YouTubeTranscriptApi()
+        if hasattr(api_obj, "fetch"):
+            fetched = api_obj.fetch(video_id, languages=langs)
+            raw_items = [
+                {
+                    "start": getattr(s, "start", 0.0),
+                    "duration": getattr(s, "duration", 0.0),
+                    "text": getattr(s, "text", ""),
+                }
+                for s in fetched
+            ]
+        elif hasattr(YouTubeTranscriptApi, "get_transcript"):
+            raw_items = YouTubeTranscriptApi.get_transcript(video_id, languages=langs)
+    except Exception:
+        return []
+
+    if not raw_items:
+        return []
+
+    cues: List[Dict[str, Any]] = []
+    for idx, entry in enumerate(raw_items):
+        text = re.sub(r"\s+", " ", str(entry.get("text") or "")).strip()
+        if not text:
+            continue
+        start = round(float(entry.get("start") or 0.0), 3)
+        dur = max(0.2, float(entry.get("duration") or 2.0))
+        cues.append({
+            "index": idx + 1,
+            "start": start,
+            "end": round(start + dur, 3),
+            "text": text,
+        })
+    return cues
+
+
 def fetch_oembed_preview(video_id: str) -> Optional[Dict[str, Any]]:
     """
-    Lightweight public oEmbed lookup used solely to populate safe UI preview details
-    when direct extraction fails (so fallback uploads retain title/thumbnail/embed context).
+    Retrieves safe preview metadata via official YouTube Data API v3 (if key configured)
+    or public oEmbed when direct yt-dlp extraction is blocked.
     """
+    api_meta = fetch_youtube_data_api_metadata(video_id)
+    if api_meta:
+        return api_meta
+
     oembed_url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
     try:
         res = requests.get(oembed_url, timeout=6)
@@ -413,7 +536,7 @@ def fetch_oembed_preview(video_id: str) -> Optional[Dict[str, Any]]:
                 "embed_url": f"https://www.youtube.com/embed/{video_id}",
                 "can_acquire_direct": False,
                 "availability_status": "metadata_only",
-                "availability_reason": "This video cannot currently be processed directly. Try uploading your video file instead.",
+                "availability_reason": "This video cannot currently be processed directly from this server.",
             }
     except Exception:
         pass

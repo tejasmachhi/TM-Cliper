@@ -23,6 +23,7 @@ try:
         YouTubeExtractionError,
         build_ydl_base_opts,
         extract_youtube_video_id,
+        fetch_youtube_transcript_cues,
         is_valid_youtube_url,
         run_with_backoff,
         sanitize_log_message,
@@ -42,6 +43,7 @@ except ImportError:
         YouTubeExtractionError,
         build_ydl_base_opts,
         extract_youtube_video_id,
+        fetch_youtube_transcript_cues,
         is_valid_youtube_url,
         run_with_backoff,
         sanitize_log_message,
@@ -285,6 +287,8 @@ def acquire_youtube_source(
                 subtitle_cues = parse_vtt_or_srt(str(f))
                 if subtitle_cues:
                     break
+        if not subtitle_cues:
+            subtitle_cues = fetch_youtube_transcript_cues(video_id)
 
         rel_path = os.path.relpath(filename, BASE_DIR).replace("\\", "/")
         return {

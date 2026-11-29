@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, RefreshCw, AlertCircle, FileArchive, ShieldCheck, Check, CheckCircle2 } from 'lucide-react';
 import VideoUrlInput from '@/components/VideoUrlInput';
-import VideoUploader from '@/components/VideoUploader';
 import VideoPreview from '@/components/VideoPreview';
 import CreationModeSelector from '@/components/CreationModeSelector';
 import VideoSettings from '@/components/VideoSettings';
@@ -385,56 +384,46 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             extractErrorCode={extractError?.code || null}
           />
 
-            {(jobError || extractError) && (
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderRadius: '6px',
-                  border: '1.5px solid #ef4444',
-                  background: 'rgba(239, 68, 68, 0.08)',
-                  color: '#ef4444',
-                  fontSize: '13.5px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: '1 1 260px' }}>
-                  <AlertCircle size={17} style={{ marginTop: '2px', flexShrink: 0 }} />
-                  <div>
-                    <div style={{ fontWeight: 700 }}>
-                      {extractError?.code === 'YOUTUBE_BOT_VERIFICATION_REQUIRED'
-                        ? 'YouTube requires additional verification.'
-                        : 'This video cannot currently be processed.'}
-                    </div>
-                    <div style={{ fontSize: '12.5px', marginTop: '2px' }}>
-                      {jobError || extractError?.message || 'Try uploading your video file instead.'}
-                    </div>
+          {(jobError || extractError) && (
+            <div
+              style={{
+                padding: '12px 16px',
+                borderRadius: '6px',
+                border: '1.5px solid #ef4444',
+                background: 'rgba(239, 68, 68, 0.08)',
+                color: '#ef4444',
+                fontSize: '13.5px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: '1 1 260px' }}>
+                <AlertCircle size={17} style={{ marginTop: '2px', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontWeight: 700 }}>
+                    {extractError?.code === 'YOUTUBE_BOT_VERIFICATION_REQUIRED'
+                      ? 'YouTube requires additional verification.'
+                      : 'This video cannot currently be processed.'}
+                  </div>
+                  <div style={{ fontSize: '12.5px', marginTop: '2px' }}>
+                    {jobError || extractError?.message || 'Please check your server configuration or retry.'}
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleRetryWithoutDuplicate}
-                  disabled={fetchingMeta}
-                  className="btn btn-secondary btn-sm"
-                >
-                  <RefreshCw size={14} className={fetchingMeta ? 'spin' : ''} />
-                  <span>{fetchingMeta ? 'Retrying...' : 'Retry'}</span>
-                </button>
               </div>
-            )}
 
-          {!uploadedProject && ((youtubeMeta && !youtubeMeta.can_acquire_direct) || Boolean(jobError) || Boolean(extractError)) && (
-            <VideoUploader
-              compact
-              projectId={currentProjectId}
-              sourceUrl={youtubeUrl}
-              projectName={youtubeMeta?.title || ''}
-              onUploaded={handleVideoUploaded}
-            />
+              <button
+                type="button"
+                onClick={handleRetryWithoutDuplicate}
+                disabled={fetchingMeta}
+                className="btn btn-secondary btn-sm"
+              >
+                <RefreshCw size={14} className={fetchingMeta ? 'spin' : ''} />
+                <span>{fetchingMeta ? 'Retrying...' : 'Retry'}</span>
+              </button>
+            </div>
           )}
 
           <CreationModeSelector mode={mode} onChange={setMode} />
@@ -522,13 +511,11 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             >
               <Sparkles size={16} />
               <span>
-                {!uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct
-                  ? 'Upload Video File Above First'
-                  : mode === 'full_convert'
-                    ? 'Convert Full Video'
-                    : mode === 'manual'
-                      ? `Export ${manualClips.length} Manual Clip(s)`
-                      : `Generate ${settings.num_clips} Clips`}
+                {mode === 'full_convert'
+                  ? 'Convert Full Video'
+                  : mode === 'manual'
+                    ? `Export ${manualClips.length} Manual Clip(s)`
+                    : `Generate ${settings.num_clips} Clips`}
               </span>
             </button>
           </div>

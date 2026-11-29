@@ -72,7 +72,8 @@ DATABASE_URL = _raw_db_url
 FFMPEG_THREADS = int(os.getenv("FFMPEG_THREADS", "2" if APP_ENV == "production" else "0"))
 MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "1" if APP_ENV == "production" else "2"))
 
-# Server-side YouTube extraction configuration (cookies are never exposed to clients or logged)
+# Server-side YouTube extraction configuration (cookies and keys are never exposed to clients or logged)
+YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
 YOUTUBE_COOKIES_FILE = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
 YOUTUBE_COOKIES_B64 = os.getenv("YOUTUBE_COOKIES_B64", "").strip()
 YOUTUBE_PLAYER_CLIENTS = [

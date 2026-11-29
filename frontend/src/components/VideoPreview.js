@@ -148,7 +148,7 @@ export default function VideoPreview({
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                 {canAcquire
                   ? metadata.availability_reason || 'Video information loaded successfully.'
-                  : metadata.availability_reason || 'This video cannot currently be processed. Try uploading your video file instead.'}
+                  : metadata.availability_reason || 'This video cannot currently be processed directly from this server.'}
               </div>
             </div>
           </div>
