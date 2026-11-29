@@ -459,9 +459,9 @@ def preview_youtube(req: YouTubePreviewRequest, request: Request):
         print(f"[api/youtube/preview] unexpected error: {sanitize_log_message(str(exc))}")
         return _error_response(
             YOUTUBE_METADATA_FAILED,
-            "Could not retrieve metadata for this URL. Try uploading your video file instead.",
+            "Could not retrieve metadata for this URL.",
             502,
-            fallback_available=True,
+            fallback_available=False,
             retryable=True,
         )
 

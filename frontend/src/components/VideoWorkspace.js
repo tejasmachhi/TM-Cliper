@@ -131,10 +131,10 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
           } else if (res.job?.status === 'FAILED') {
             setExtractError({
               code: res.job.error_code || 'YOUTUBE_DOWNLOAD_FAILED',
-              message: res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.',
+              message: res.job.error || 'This video cannot currently be processed from this server.',
               retryable: true,
             });
-            setJobError(res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.');
+            setJobError(res.job.error || 'This video cannot currently be processed from this server.');
           }
           if (res.clips && res.clips.length > 0) {
             setGeneratedClips(res.clips);
@@ -173,13 +173,13 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             channel_name: 'YouTube',
             duration: 0,
             can_acquire_direct: false,
-            availability_reason: err.message || 'This video cannot currently be processed. Try uploading your video file instead.',
+            availability_reason: err.message || 'This video cannot currently be processed from this server.',
           }
         );
         setUploadedProject(null);
         setExtractError({
           code: err.errorCode || 'YOUTUBE_METADATA_FAILED',
-          message: err.message || 'This video cannot currently be processed. Try uploading your video file instead.',
+          message: err.message || 'This video cannot currently be processed from this server.',
           retryable: Boolean(err.retryable),
         });
         setManualClips([{ title: 'Clip #1', start_time: 0, end_time: 30 }]);
@@ -256,7 +256,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
       }
     } catch (err) {
       setStep(2);
-      const errMsg = err.message || 'This video cannot currently be processed. Try uploading your video file instead.';
+      const errMsg = err.message || 'This video cannot currently be processed from this server.';
       setJobError(errMsg);
       setExtractError({
         code: err.errorCode || 'YOUTUBE_DOWNLOAD_FAILED',
@@ -293,7 +293,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             toast.success(`Ready! ${(res.clips || []).length} video output(s) generated.`);
             clearInterval(timer);
           } else if (res.job.status === 'FAILED' || res.job.status === 'CANCELLED') {
-            const errMsg = res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.';
+            const errMsg = res.job.error || 'This video cannot currently be processed from this server.';
             setJobError(errMsg);
             setExtractError({
               code: res.job.error_code || 'YOUTUBE_DOWNLOAD_FAILED',

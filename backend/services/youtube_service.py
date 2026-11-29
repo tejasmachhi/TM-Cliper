@@ -258,35 +258,35 @@ def classify_ytdlp_error(
     if is_timeout:
         return YouTubeExtractionError(
             error_code=default_code,
-            message="YouTube request timed out while processing this video. Please retry or try uploading your video file instead.",
+            message="YouTube request timed out while processing this video. Please retry.",
             http_status=504,
-            fallback_available=True,
+            fallback_available=False,
             retryable=True,
         )
 
     if is_transient:
         return YouTubeExtractionError(
             error_code=default_code,
-            message="Temporary network error communicating with YouTube. Please retry or try uploading your video file instead.",
+            message="Temporary network error communicating with YouTube. Please retry.",
             http_status=502,
-            fallback_available=True,
+            fallback_available=False,
             retryable=True,
         )
 
     if default_code == YOUTUBE_DOWNLOAD_FAILED:
         return YouTubeExtractionError(
             error_code=YOUTUBE_DOWNLOAD_FAILED,
-            message="Could not download this video from YouTube. This video cannot currently be processed. Try uploading your video file instead.",
+            message="Could not download this video from YouTube. This video cannot currently be processed.",
             http_status=502,
-            fallback_available=True,
+            fallback_available=False,
             retryable=False,
         )
 
     return YouTubeExtractionError(
         error_code=YOUTUBE_METADATA_FAILED,
-        message="Could not load video information from YouTube. Try uploading your video file instead.",
+        message="Could not load video information from YouTube.",
         http_status=502,
-        fallback_available=True,
+        fallback_available=False,
         retryable=False,
     )
 
@@ -335,7 +335,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": False,
             "availability_status": "live_stream",
-            "availability_reason": "This is an active live stream and cannot currently be processed. Try uploading your video file instead.",
+            "availability_reason": "This is an active live stream and cannot currently be processed.",
             "error_code": YOUTUBE_VIDEO_UNAVAILABLE,
             "http_status": 422,
         }
@@ -343,7 +343,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": False,
             "availability_status": "restricted",
-            "availability_reason": "YouTube requires additional verification for this video. Try uploading your video file instead.",
+            "availability_reason": "YouTube requires additional verification for this video.",
             "error_code": YOUTUBE_BOT_VERIFICATION_REQUIRED,
             "http_status": 403,
         }
@@ -353,7 +353,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": False,
             "availability_status": "exceeds_limit",
-            "availability_reason": f"Video duration exceeds the server limit of {max_min} minutes. Try uploading a shorter video file instead.",
+            "availability_reason": f"Video duration exceeds the server limit of {max_min} minutes.",
             "error_code": YOUTUBE_VIDEO_UNAVAILABLE,
             "http_status": 422,
         }
@@ -363,7 +363,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "can_acquire_direct": False,
             "availability_status": "drm_protected",
-            "availability_reason": "This video uses DRM protection and cannot currently be processed. Try uploading your video file instead.",
+            "availability_reason": "This video uses DRM protection and cannot currently be processed.",
             "error_code": YOUTUBE_VIDEO_UNAVAILABLE,
             "http_status": 403,
         }
@@ -382,7 +382,7 @@ def _classify_availability(info: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "can_acquire_direct": False,
         "availability_status": "unavailable",
-        "availability_reason": "This video cannot currently be processed from URL. Try uploading your video file instead.",
+        "availability_reason": "This video cannot currently be processed from URL.",
         "error_code": YOUTUBE_VIDEO_UNAVAILABLE,
         "http_status": 422,
     }
@@ -566,9 +566,9 @@ def get_youtube_metadata(url: str) -> Dict[str, Any]:
             if not extracted:
                 raise YouTubeExtractionError(
                     error_code=YOUTUBE_METADATA_FAILED,
-                    message="Could not retrieve video metadata from YouTube. Try uploading your video file instead.",
+                    message="Could not retrieve video metadata from YouTube.",
                     http_status=502,
-                    fallback_available=True,
+                    fallback_available=False,
                     retryable=True,
                 )
             return extracted

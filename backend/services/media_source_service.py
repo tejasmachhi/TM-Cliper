@@ -207,33 +207,33 @@ def acquire_youtube_source(
                 info = ydl.extract_info(canonical_url, download=False)
                 if not info:
                     raise SourceUnavailableError(
-                        "This video cannot currently be processed. Try uploading your video file instead.",
+                        "This video cannot currently be processed.",
                         error_code=YOUTUBE_VIDEO_UNAVAILABLE,
                         http_status=404,
                     )
                 if info.get("is_live"):
                     raise SourceUnavailableError(
-                        "Live streams cannot currently be processed. Try uploading a recorded video file instead.",
+                        "Live streams cannot currently be processed.",
                         error_code=YOUTUBE_VIDEO_UNAVAILABLE,
                         http_status=422,
                     )
                 if info.get("age_limit") and int(info.get("age_limit") or 0) >= 18:
                     raise SourceUnavailableError(
-                        "YouTube requires additional verification for this video. Try uploading your video file instead.",
+                        "YouTube requires additional verification for this video.",
                         error_code=YOUTUBE_BOT_VERIFICATION_REQUIRED,
                         http_status=403,
                     )
                 dur = int(info.get("duration") or 0)
                 if dur > MAX_VIDEO_DURATION_SEC:
                     raise SourceUnavailableError(
-                        f"Video exceeds the {MAX_VIDEO_DURATION_SEC // 60}-minute limit. Try uploading a shorter video file instead.",
+                        f"Video exceeds the {MAX_VIDEO_DURATION_SEC // 60}-minute limit.",
                         error_code=YOUTUBE_VIDEO_UNAVAILABLE,
                         http_status=422,
                     )
                 formats = info.get("formats") or []
                 if any(f.get("has_drm") for f in formats):
                     raise SourceUnavailableError(
-                        "DRM-protected videos cannot currently be processed. Try uploading an authorized video file instead.",
+                        "DRM-protected videos cannot currently be processed.",
                         error_code=YOUTUBE_VIDEO_UNAVAILABLE,
                         http_status=403,
                     )
@@ -249,7 +249,7 @@ def acquire_youtube_source(
 
                 if not os.path.exists(filename) or os.path.getsize(filename) < 1024:
                     raise SourceUnavailableError(
-                        "This video cannot currently be processed. Try uploading your video file instead.",
+                        "This video cannot currently be processed.",
                         error_code=YOUTUBE_DOWNLOAD_FAILED,
                         http_status=502,
                     )
