@@ -9,10 +9,11 @@ except ImportError:
 
 
 ASPECT_DIMENSIONS = {
-    "9:16": {"720p": (720, 1280), "1080p": (1080, 1920), "1440p": (1440, 2560), "2160p": (2160, 3840)},
-    "16:9": {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "2160p": (3840, 2160)},
-    "1:1": {"720p": (720, 720), "1080p": (1080, 1080), "1440p": (1440, 1440), "2160p": (2160, 2160)},
-    "4:5": {"720p": (720, 900), "1080p": (1080, 1350), "1440p": (1440, 1800), "2160p": (2160, 2700)},
+    "3:4": {"360p": (360, 480), "480p": (480, 640)},
+    "9:16": {"360p": (360, 640), "480p": (480, 854), "720p": (720, 1280), "1080p": (1080, 1920), "1440p": (1440, 2560), "2160p": (2160, 3840)},
+    "16:9": {"360p": (640, 360), "480p": (854, 480), "720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "2160p": (3840, 2160)},
+    "1:1": {"360p": (360, 360), "480p": (480, 480), "720p": (720, 720), "1080p": (1080, 1080), "1440p": (1440, 1440), "2160p": (2160, 2160)},
+    "4:5": {"360p": (360, 450), "480p": (480, 600), "720p": (720, 900), "1080p": (1080, 1350), "1440p": (1440, 1800), "2160p": (2160, 2700)},
 }
 
 
@@ -24,23 +25,27 @@ def resolve_target_dimensions(
 ) -> Tuple[int, int, str, bool]:
     """
     Returns (target_w, target_h, actual_resolution_label, was_capped).
-    Never upscales low-res sources and claims native 4K.
+    Never upscales low-resolution videos and claims higher quality than source supports.
     """
-    ratio_key = aspect_ratio if aspect_ratio in ASPECT_DIMENSIONS else "9:16"
-    res_order = ["720p", "1080p", "1440p", "2160p"]
+    ratio_key = aspect_ratio if aspect_ratio in {"9:16", "16:9", "1:1", "4:5"} else "9:16"
+    res_order = ["360p", "480p", "720p", "1080p", "1440p", "2160p"]
     req_key = requested_resolution if requested_resolution in res_order else "1080p"
 
-    src_short = min(max(src_w, 320), max(src_h, 320))
-    src_long = max(max(src_w, 320), max(src_h, 320))
+    src_short = min(max(src_w, 240), max(src_h, 240))
+    src_long = max(max(src_w, 240), max(src_h, 240))
 
     # Determine max honest resolution supported by source dimensions
-    max_supported = "720p"
+    max_supported = "360p"
     if src_long >= 3840 or src_short >= 2160:
         max_supported = "2160p"
     elif src_long >= 2560 or src_short >= 1440:
         max_supported = "1440p"
     elif src_long >= 1920 or src_short >= 1080:
         max_supported = "1080p"
+    elif src_long >= 1280 or src_short >= 720:
+        max_supported = "720p"
+    elif src_long >= 854 or src_short >= 480:
+        max_supported = "480p"
 
     was_capped = res_order.index(req_key) > res_order.index(max_supported)
     effective_res = max_supported if was_capped else req_key
@@ -150,13 +155,13 @@ def build_filter_args(
     if crop_mode == "fit":
         filters.append(
             f"scale={target_w}:{target_h}:force_original_aspect_ratio=decrease:flags=lanczos,"
-            f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:color=black"
+            f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1"
         )
     else:
         # Center crop preserving aspect ratio (never stretches)
         filters.append(
             f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase:flags=lanczos,"
-            f"crop={target_w}:{target_h}:(iw-{target_w})/2:(ih-{target_h})/2"
+            f"crop={target_w}:{target_h}:(iw-{target_w})/2:(ih-{target_h})/2,setsar=1"
         )
 
     # Subtitle burning

@@ -190,7 +190,7 @@ def acquire_youtube_source(
         ydl_opts = build_ydl_base_opts(
             socket_timeout=min(30, YOUTUBE_DOWNLOAD_TIMEOUT_SEC),
             extra_opts={
-                "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[ext=mp4]/best",
+                "format": "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
                 "merge_output_format": "mp4",
                 "outtmpl": out_template,
                 "writesubtitles": True,

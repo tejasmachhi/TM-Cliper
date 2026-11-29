@@ -6,13 +6,44 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List
 
 try:
-    from backend.config import FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
+    from backend.config import APP_ENV, FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
     from backend.services.media_source_service import get_isolated_project_dirs
     from backend.services.watermark_service import build_filter_args
 except ImportError:
-    from config import FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
+    from config import APP_ENV, FFMPEG_EXE, FFMPEG_THREADS, BASE_DIR
     from services.media_source_service import get_isolated_project_dirs
     from services.watermark_service import build_filter_args
+
+_CACHED_HW_ENCODER: Optional[str] = None
+
+
+def _detect_hw_h264_encoder() -> str:
+    """Probes once whether NVIDIA NVENC hardware encoding works; defaults cleanly to libx264."""
+    global _CACHED_HW_ENCODER
+    if _CACHED_HW_ENCODER is not None:
+        return _CACHED_HW_ENCODER
+    try:
+        enc_res = subprocess.run(
+            [FFMPEG_EXE, "-hide_banner", "-encoders"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+        if "h264_nvenc" in (enc_res.stdout or ""):
+            probe_cmd = [
+                FFMPEG_EXE, "-y",
+                "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1",
+                "-c:v", "h264_nvenc", "-f", "null", "-",
+            ]
+            test_res = subprocess.run(probe_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            if test_res.returncode == 0:
+                _CACHED_HW_ENCODER = "h264_nvenc"
+                return _CACHED_HW_ENCODER
+    except Exception:
+        pass
+    _CACHED_HW_ENCODER = "libx264"
+    return _CACHED_HW_ENCODER
 
 
 def get_project_dirs(project_id: str, session_id: Optional[str] = None) -> Dict[str, Path]:
@@ -111,36 +142,57 @@ def render_video_segment(
         subtitle_style=subtitle_style,
     )
 
-    cmd: List[str] = [FFMPEG_EXE, "-y"]
-    if start_sec is not None and start_sec > 0:
-        cmd.extend(["-ss", f"{float(start_sec):.3f}"])
-    cmd.extend(["-i", source_path])
-    cmd.extend(spec["extra_inputs"])
+    def _build_encode_cmd(use_nvenc: bool) -> List[str]:
+        cmd: List[str] = [FFMPEG_EXE, "-y"]
+        if start_sec is not None and start_sec > 0:
+            cmd.extend(["-ss", f"{float(start_sec):.3f}"])
+        cmd.extend(["-i", source_path])
+        cmd.extend(spec["extra_inputs"])
 
-    if duration_sec is not None and duration_sec > 0:
-        cmd.extend(["-t", f"{float(duration_sec):.3f}"])
+        if duration_sec is not None and duration_sec > 0:
+            cmd.extend(["-t", f"{float(duration_sec):.3f}"])
 
-    if spec["filter_complex"]:
-        cmd.extend(["-filter_complex", spec["filter_complex"], "-map", spec["map_video"]])
-        if info["has_audio"]:
-            cmd.extend(["-map", "0:a?"])
-    elif spec["vf"]:
-        cmd.extend(["-vf", spec["vf"]])
+        if spec["filter_complex"]:
+            cmd.extend(["-filter_complex", spec["filter_complex"], "-map", spec["map_video"]])
+            if info["has_audio"]:
+                cmd.extend(["-map", "0:a?"])
+        elif spec["vf"]:
+            cmd.extend(["-vf", spec["vf"]])
 
-    cmd.extend([
-        "-c:v", "libx264",
-        "-pix_fmt", "yuv420p",
-        "-preset", "fast",
-        "-crf", "19",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-movflags", "+faststart",
-    ])
-    if FFMPEG_THREADS > 0:
-        cmd.extend(["-threads", str(FFMPEG_THREADS)])
-    cmd.append(output_path)
+        if use_nvenc:
+            cmd.extend([
+                "-c:v", "h264_nvenc",
+                "-preset", "p4",
+                "-cq", "19",
+                "-b:v", "0",
+                "-pix_fmt", "yuv420p",
+            ])
+        else:
+            x264_preset = "fast" if APP_ENV == "production" else "medium"
+            cmd.extend([
+                "-c:v", "libx264",
+                "-profile:v", "high",
+                "-level:v", "4.2",
+                "-pix_fmt", "yuv420p",
+                "-preset", x264_preset,
+                "-crf", "18",
+            ])
 
-    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+        cmd.extend([
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ar", "48000",
+            "-movflags", "+faststart",
+        ])
+        if not use_nvenc and FFMPEG_THREADS > 0:
+            cmd.extend(["-threads", str(FFMPEG_THREADS)])
+        cmd.append(output_path)
+        return cmd
+
+    use_nvenc = _detect_hw_h264_encoder() == "h264_nvenc"
+    res = subprocess.run(_build_encode_cmd(use_nvenc), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+    if use_nvenc and (res.returncode != 0 or not os.path.exists(output_path) or os.path.getsize(output_path) < 1000):
+        res = subprocess.run(_build_encode_cmd(False), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
     if res.returncode != 0 or not os.path.exists(output_path) or os.path.getsize(output_path) < 1000:
         raise RuntimeError(f"FFmpeg rendering failed: {(res.stderr or '')[-300:]}")
 

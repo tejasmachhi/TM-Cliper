@@ -9,10 +9,10 @@ const ASPECT_RATIOS = [
   { id: '4:5', label: '4:5 Portrait', desc: 'Instagram / Facebook' },
 ];
 
-const CLIP_COUNT_PRESETS = [3, 5, 10, 15];
+const CLIP_COUNT_PRESETS = [3, 6, 10, 15];
 const DURATION_PRESETS = [
   { label: '15–30s', value: 25, min: 15, max: 30 },
-  { label: '30–45s', value: 38, min: 30, max: 45 },
+  { label: '30–60s', value: 45, min: 30, max: 60 },
   { label: '45–60s', value: 52, min: 45, max: 60 },
   { label: '60–90s', value: 75, min: 60, max: 90 },
 ];
