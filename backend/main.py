@@ -66,7 +66,14 @@ try:
         safe_resolve_path,
         check_rate_limit,
     )
-    from backend.services.youtube_service import get_youtube_metadata, is_valid_youtube_url
+    from backend.services.youtube_service import (
+        get_youtube_metadata,
+        is_valid_youtube_url,
+        YouTubeExtractionError,
+        YOUTUBE_METADATA_FAILED,
+        YOUTUBE_DOWNLOAD_FAILED,
+        sanitize_log_message,
+    )
     from backend.services.media_source_service import (
         acquire_youtube_source,
         get_isolated_project_dirs,
@@ -122,7 +129,14 @@ except ImportError:
         safe_resolve_path,
         check_rate_limit,
     )
-    from services.youtube_service import get_youtube_metadata, is_valid_youtube_url
+    from services.youtube_service import (
+        get_youtube_metadata,
+        is_valid_youtube_url,
+        YouTubeExtractionError,
+        YOUTUBE_METADATA_FAILED,
+        YOUTUBE_DOWNLOAD_FAILED,
+        sanitize_log_message,
+    )
     from services.media_source_service import (
         acquire_youtube_source,
         get_isolated_project_dirs,
@@ -390,20 +404,63 @@ def get_system_status(
 
 
 # ----------------- VIDEO INGESTION & PREVIEW -----------------
+def _error_response(
+    error_code: str,
+    message: str,
+    http_status: int,
+    *,
+    fallback_available: bool = True,
+    retryable: bool = False,
+    partial_metadata: Optional[Dict[str, Any]] = None,
+) -> JSONResponse:
+    payload: Dict[str, Any] = {
+        "status": "error",
+        "error_code": error_code,
+        "detail": message,
+        "message": message,
+        "fallback_available": fallback_available,
+        "retryable": retryable,
+    }
+    if partial_metadata is not None:
+        payload["partial_metadata"] = partial_metadata
+    return JSONResponse(status_code=http_status, content=payload)
+
+
 @app.post("/api/youtube/preview")
 def preview_youtube(req: YouTubePreviewRequest, request: Request):
     check_rate_limit(request, "yt_preview", max_requests=30, window_sec=60)
     if not is_valid_youtube_url(req.url):
-        raise HTTPException(status_code=400, detail="Please enter a valid supported YouTube video URL.")
+        return _error_response(
+            YOUTUBE_METADATA_FAILED,
+            "Please enter a valid supported YouTube video URL.",
+            400,
+            fallback_available=False,
+            retryable=False,
+        )
     try:
         meta = get_youtube_metadata(req.url)
-        return {"status": "success", "metadata": meta}
-    except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
-    except Exception:
-        raise HTTPException(
-            status_code=502,
-            detail="Could not retrieve metadata for this URL. You can upload your original video file instead.",
+        return {
+            "status": "success",
+            "message": "Video information loaded successfully.",
+            "metadata": meta,
+        }
+    except YouTubeExtractionError as yte:
+        return _error_response(
+            yte.error_code,
+            yte.message,
+            yte.http_status,
+            fallback_available=yte.fallback_available,
+            retryable=yte.retryable,
+            partial_metadata=yte.partial_metadata,
+        )
+    except Exception as exc:
+        print(f"[api/youtube/preview] unexpected error: {sanitize_log_message(str(exc))}")
+        return _error_response(
+            YOUTUBE_METADATA_FAILED,
+            "Could not retrieve metadata for this URL. Try uploading your video file instead.",
+            502,
+            fallback_available=True,
+            retryable=True,
         )
 
 
@@ -431,9 +488,17 @@ async def _save_uploaded_video(
     session: AnonymousSession,
     project_name: Optional[str],
     db: Session,
+    project_id: Optional[str] = None,
+    source_url: Optional[str] = None,
 ) -> Project:
+    existing_project: Optional[Project] = None
+    if project_id:
+        existing_project = verify_project_owner(project_id, session, db)
+        proj_id = existing_project.id
+    else:
+        proj_id = f"prj-{uuid.uuid4().hex[:8]}"
+
     safe_name = validate_video_filename(file.filename or "uploaded_video.mp4")
-    proj_id = f"prj-{uuid.uuid4().hex[:8]}"
     dirs = get_isolated_project_dirs(session.id, proj_id)
     dest_path = dirs["source"] / safe_name
 
@@ -448,7 +513,10 @@ async def _save_uploaded_video(
                 written += len(chunk)
                 if written > max_bytes:
                     out_f.close()
-                    shutil.rmtree(dirs["root"], ignore_errors=True)
+                    if not existing_project:
+                        shutil.rmtree(dirs["root"], ignore_errors=True)
+                    elif dest_path.exists():
+                        dest_path.unlink(missing_ok=True)
                     raise HTTPException(
                         status_code=413,
                         detail=f"File exceeds the maximum upload size of {MAX_UPLOAD_MB} MB.",
@@ -457,16 +525,25 @@ async def _save_uploaded_video(
     except HTTPException:
         raise
     except Exception:
-        shutil.rmtree(dirs["root"], ignore_errors=True)
+        if not existing_project:
+            shutil.rmtree(dirs["root"], ignore_errors=True)
+        elif dest_path.exists():
+            dest_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail="Failed to store uploaded video.")
 
     info = probe_video_info(str(dest_path))
     duration = int(info.get("duration_sec") or 0)
     if duration <= 0:
-        shutil.rmtree(dirs["root"], ignore_errors=True)
+        if not existing_project:
+            shutil.rmtree(dirs["root"], ignore_errors=True)
+        elif dest_path.exists():
+            dest_path.unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail="This video format is not supported or the file is unreadable.")
     if duration > MAX_VIDEO_DURATION_SEC:
-        shutil.rmtree(dirs["root"], ignore_errors=True)
+        if not existing_project:
+            shutil.rmtree(dirs["root"], ignore_errors=True)
+        elif dest_path.exists():
+            dest_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=400,
             detail=f"Video duration exceeds the {MAX_VIDEO_DURATION_SEC // 60}-minute limit.",
@@ -477,11 +554,38 @@ async def _save_uploaded_video(
 
     rel_video = os.path.relpath(dest_path, BASE_DIR).replace("\\", "/")
     rel_thumb = os.path.relpath(thumb_path, BASE_DIR).replace("\\", "/") if thumb_path.exists() else None
+    clean_source_url = source_url.strip() if source_url and is_valid_youtube_url(source_url.strip()) else None
+
+    if existing_project:
+        if clean_source_url and not existing_project.source_url:
+            existing_project.source_url = clean_source_url
+        if project_name and not existing_project.video_title:
+            existing_project.video_title = project_name
+        existing_project.video_duration = duration
+        if rel_thumb:
+            existing_project.video_thumbnail = rel_thumb
+        existing_project.video_filepath = rel_video
+        existing_project.source_available = True
+        existing_project.source_reason = "Local video file uploaded for processing."
+        existing_project.status = "ready"
+
+        job = db.query(AnalysisJob).filter(AnalysisJob.project_id == existing_project.id).first()
+        if job:
+            job.job_status = "READY"
+            job.progress = 0
+            job.error_code = None
+            job.error_message = None
+            job.cancelled = False
+            job.current_stage = "Source video uploaded and ready"
+        db.commit()
+        db.refresh(existing_project)
+        return existing_project
 
     project = Project(
         id=proj_id,
         session_id=session.id,
         project_name=project_name or Path(safe_name).stem,
+        source_url=clean_source_url,
         source_type="upload",
         creation_mode="ai_auto",
         video_title=project_name or safe_name,
@@ -497,13 +601,14 @@ async def _save_uploaded_video(
     v_meta = VideoMetadata(
         id=f"vm-{uuid.uuid4().hex[:8]}",
         project_id=proj_id,
-        channel_name="Uploaded Video",
+        channel_name="Uploaded Video" if not clean_source_url else "YouTube + Uploaded File",
         metadata_json=json.dumps({
             "width": info["width"],
             "height": info["height"],
             "fps": info["fps"],
             "has_audio": info["has_audio"],
             "file_size_mb": round(written / (1024 * 1024), 2),
+            "original_source_url": clean_source_url,
         }),
     )
     db.add(v_meta)
@@ -527,6 +632,8 @@ async def upload_video(
     request: Request,
     file: UploadFile = File(...),
     project_name: Optional[str] = Form(None),
+    project_id: Optional[str] = Form(None),
+    source_url: Optional[str] = Form(None),
     auto_process: bool = Form(False),
     mode: str = Form("ai_auto"),
     aspect_ratio: str = Form("9:16"),
@@ -538,7 +645,14 @@ async def upload_video(
     db: Session = Depends(get_db),
 ):
     check_rate_limit(request, "upload", max_requests=20, window_sec=60)
-    project = await _save_uploaded_video(file, session, project_name, db)
+    project = await _save_uploaded_video(
+        file,
+        session,
+        project_name,
+        db,
+        project_id=project_id,
+        source_url=source_url,
+    )
 
     if auto_process:
         opts = {
@@ -555,7 +669,8 @@ async def upload_video(
         "status": "success",
         "project_id": project.id,
         "video_duration": project.video_duration,
-        "video_title": project.video_title,
+        "video_title": project.video_title or project.project_name,
+        "original_source_url": project.source_url,
         "source_available": True,
         "source_url": f"/api/projects/{project.id}/source",
         "thumbnail_url": f"/api/projects/{project.id}/thumbnail",
@@ -620,6 +735,7 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
             job.job_status = "VALIDATING"
             job.progress = 8
             job.current_stage = "Validating video source..."
+            job.error_code = None
             job.error_message = None
             project.status = "processing"
             db.commit()
@@ -640,16 +756,19 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
             if not source_media_path and project.source_url:
                 job.job_status = "DOWNLOADING"
                 job.progress = 15
-                job.current_stage = "Acquiring authorized source video..."
+                job.current_stage = "Downloading source video from YouTube..."
                 db.commit()
 
+                last_reported = {"pct": -10}
+
                 def _dl_progress(pct: int):
-                    # Update DB every ~15%
-                    if pct % 15 == 0:
+                    if pct - last_reported["pct"] >= 10 or pct >= 99:
+                        last_reported["pct"] = pct
                         try:
                             j = db.query(AnalysisJob).filter(AnalysisJob.id == job.id).first()
                             if j:
                                 j.progress = 15 + int(pct * 0.25)
+                                j.current_stage = f"Downloading source video... {pct}%"
                                 db.commit()
                         except Exception:
                             pass
@@ -681,8 +800,9 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
                     project.source_reason = str(sue)
                     project.status = "source_unavailable"
                     job.job_status = "FAILED"
+                    job.error_code = sue.error_code
                     job.error_message = str(sue)
-                    job.current_stage = "Source unavailable — upload original video instead"
+                    job.current_stage = "YouTube extraction failed — try uploading your video file instead"
                     db.commit()
                     return
 
@@ -905,12 +1025,13 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
             db.commit()
 
         except Exception as exc:
-            print(f"Processing error on project {project_id}: {exc}")
+            print(f"Processing error on project {project_id}: {sanitize_log_message(str(exc))}")
             try:
                 j = db.query(AnalysisJob).filter(AnalysisJob.project_id == project_id).first()
                 p = db.query(Project).filter(Project.id == project_id).first()
                 if j:
                     j.job_status = "FAILED"
+                    j.error_code = "PROCESSING_FAILED"
                     j.error_message = "Video processing failed. Please check your source file and settings and try again."
                     j.current_stage = "Processing failed"
                 if p:
@@ -934,6 +1055,7 @@ def _launch_processing_thread(project_id: str, session_id: str, options: Dict[st
     job.job_status = "QUEUED"
     job.progress = 3
     job.cancelled = False
+    job.error_code = None
     job.error_message = None
     job.current_stage = "Queued for processing"
     db.commit()
@@ -943,6 +1065,17 @@ def _launch_processing_thread(project_id: str, session_id: str, options: Dict[st
         args=(project_id, session_id, options),
         daemon=True,
     ).start()
+
+
+ACTIVE_JOB_STATUSES = {
+    "QUEUED",
+    "VALIDATING",
+    "DOWNLOADING",
+    "ANALYZING",
+    "GENERATING_CLIPS",
+    "APPLYING_WATERMARK",
+    "EXPORTING",
+}
 
 
 # ----------------- PROJECT ENDPOINTS -----------------
@@ -955,7 +1088,12 @@ def create_project(
 ):
     check_rate_limit(request, "create_proj", max_requests=25, window_sec=60)
     if not req.confirmed_rights:
-        raise HTTPException(status_code=400, detail="Please confirm you have authorization to process this video.")
+        return _error_response(
+            YOUTUBE_METADATA_FAILED,
+            "Please confirm you have authorization to process this video.",
+            400,
+            fallback_available=False,
+        )
 
     title = req.project_name or "Untitled Video Project"
     duration = 0
@@ -968,8 +1106,23 @@ def create_project(
 
     if req.source_url:
         if not is_valid_youtube_url(req.source_url):
-            raise HTTPException(status_code=400, detail="Please enter a valid supported YouTube video URL.")
-        raw_meta = get_youtube_metadata(req.source_url)
+            return _error_response(
+                YOUTUBE_METADATA_FAILED,
+                "Please enter a valid supported YouTube video URL.",
+                400,
+                fallback_available=False,
+            )
+        try:
+            raw_meta = get_youtube_metadata(req.source_url)
+        except YouTubeExtractionError as yte:
+            return _error_response(
+                yte.error_code,
+                yte.message,
+                yte.http_status,
+                fallback_available=yte.fallback_available,
+                retryable=yte.retryable,
+                partial_metadata=yte.partial_metadata,
+            )
         title = req.project_name or raw_meta.get("title") or title
         duration = int(raw_meta.get("duration") or 0)
         thumb = raw_meta.get("thumbnail")
@@ -1028,6 +1181,16 @@ def process_existing_project(
     db: Session = Depends(get_db),
 ):
     project = verify_project_owner(project_id, session, db)
+    existing_job = project.analysis_job
+    if existing_job and existing_job.job_status in ACTIVE_JOB_STATUSES:
+        return _error_response(
+            YOUTUBE_DOWNLOAD_FAILED,
+            "Processing is already in progress for this project.",
+            409,
+            fallback_available=False,
+            retryable=True,
+        )
+
     project.creation_mode = req.mode
     project.settings_json = json.dumps(req.model_dump())
     project.status = "queued"
@@ -1037,6 +1200,45 @@ def process_existing_project(
     opts["watermark"] = _resolve_watermark_logo_path(session, opts.get("watermark"))
     _launch_processing_thread(project.id, session.id, opts, db)
     return {"status": "success", "project_id": project.id}
+
+
+@app.post("/api/projects/{project_id}/retry")
+def retry_existing_project(
+    project_id: str,
+    req: Optional[ProcessOptionsRequest] = None,
+    session: AnonymousSession = Depends(get_or_create_session),
+    db: Session = Depends(get_db),
+):
+    """Retries processing on an existing project without creating duplicate project records."""
+    project = verify_project_owner(project_id, session, db)
+    existing_job = project.analysis_job
+    if existing_job and existing_job.job_status in ACTIVE_JOB_STATUSES:
+        return _error_response(
+            YOUTUBE_DOWNLOAD_FAILED,
+            "Processing is already in progress for this project.",
+            409,
+            fallback_available=False,
+            retryable=True,
+        )
+
+    stored_opts: Dict[str, Any] = {}
+    if project.settings_json:
+        try:
+            stored_opts = json.loads(project.settings_json)
+        except Exception:
+            stored_opts = {}
+
+    opts = req.model_dump() if req else stored_opts
+    if not opts:
+        opts = {"mode": project.creation_mode or "ai_auto"}
+    project.creation_mode = opts.get("mode", project.creation_mode or "ai_auto")
+    project.settings_json = json.dumps(opts)
+    project.status = "queued"
+    db.commit()
+
+    opts["watermark"] = _resolve_watermark_logo_path(session, opts.get("watermark"))
+    _launch_processing_thread(project.id, session.id, opts, db)
+    return {"status": "success", "project_id": project.id, "message": "Retrying project processing."}
 
 
 @app.post("/api/projects/{project_id}/cancel")
@@ -1123,6 +1325,7 @@ def get_project_details(
             "progress": job.progress if job else 0,
             "stage": job.current_stage if job else "",
             "status": job.job_status if job else project.status.upper(),
+            "error_code": job.error_code if job else None,
             "error": job.error_message if job else None,
         },
         "metadata": {

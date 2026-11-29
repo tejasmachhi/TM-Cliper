@@ -81,6 +81,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const [jobStage, setJobStage] = useState('Queued');
   const [jobStatus, setJobStatus] = useState('QUEUED');
   const [jobError, setJobError] = useState('');
+  const [extractError, setExtractError] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   const [generatedClips, setGeneratedClips] = useState([]);
@@ -104,7 +105,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
           if (s.default_watermark) setWatermark((prev) => ({ ...prev, ...s.default_watermark }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Load URL from query param or existing projectId
@@ -119,13 +120,22 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
         .getProject(projParam)
         .then((res) => {
           setCurrentProjectId(res.id);
+          if (res.source_url) setYoutubeUrl(res.source_url);
           if (res.source_type === 'upload' || res.source_stream_url) {
             setUploadedProject({
               project_id: res.id,
               video_title: res.video_title || res.project_name,
               video_duration: res.video_duration,
               source_url: api.getMediaUrl(res.source_stream_url),
+              original_source_url: res.source_url || '',
             });
+          } else if (res.job?.status === 'FAILED') {
+            setExtractError({
+              code: res.job.error_code || 'YOUTUBE_DOWNLOAD_FAILED',
+              message: res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.',
+              retryable: true,
+            });
+            setJobError(res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.');
           }
           if (res.clips && res.clips.length > 0) {
             setGeneratedClips(res.clips);
@@ -134,7 +144,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             setStep(2);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     } else if (urlParam) {
       setYoutubeUrl(urlParam);
       handleFetchYoutube(urlParam);
@@ -144,6 +154,8 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const handleFetchYoutube = async (urlToFetch) => {
     setFetchingMeta(true);
     setMetaError('');
+    setExtractError(null);
+    setJobError('');
     try {
       const res = await api.previewYoutube(urlToFetch);
       if (res?.metadata) {
@@ -151,10 +163,31 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
         setUploadedProject(null);
         const dur = Math.max(10, Number(res.metadata.duration) || 60);
         setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
+        toast.success(res.message || 'Video information loaded successfully.');
         setStep(2);
       }
     } catch (err) {
-      setMetaError(err.message || 'Please enter a valid supported video URL.');
+      if (err?.fallbackAvailable || err?.partialMetadata) {
+        setYoutubeMeta(
+          err.partialMetadata || {
+            title: 'YouTube Video',
+            channel_name: 'YouTube',
+            duration: 0,
+            can_acquire_direct: false,
+            availability_reason: err.message || 'This video cannot currently be processed. Try uploading your video file instead.',
+          }
+        );
+        setUploadedProject(null);
+        setExtractError({
+          code: err.errorCode || 'YOUTUBE_METADATA_FAILED',
+          message: err.message || 'This video cannot currently be processed. Try uploading your video file instead.',
+          retryable: Boolean(err.retryable),
+        });
+        setManualClips([{ title: 'Clip #1', start_time: 0, end_time: 30 }]);
+        setStep(2);
+      } else {
+        setMetaError(err.message || 'Please enter a valid supported YouTube video URL.');
+      }
     } finally {
       setFetchingMeta(false);
     }
@@ -164,14 +197,32 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     setUploadedProject({
       ...res,
       source_url: api.getMediaUrl(res.source_url),
+      original_source_url: res.original_source_url || youtubeUrl.trim(),
     });
     setYoutubeMeta(null);
+    setExtractError(null);
     setJobError('');
     setCurrentProjectId(res.project_id);
     const dur = Math.max(10, Number(res.video_duration) || 60);
     setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
     toast.success('Video uploaded and ready.');
   };
+
+  const buildProcessingPayload = () => ({
+    mode,
+    aspect_ratio: settings.aspect_ratio,
+    resolution: settings.resolution,
+    crop_mode: settings.crop_mode,
+    num_clips: settings.num_clips,
+    target_duration: settings.target_duration,
+    min_duration: settings.min_duration,
+    max_duration: settings.max_duration,
+    manual_clips: mode === 'manual' ? manualClips : null,
+    watermark,
+    text_overlay: textOverlay,
+    subtitle_style: subtitleStyle,
+    burn_subtitles: burnSubtitles,
+  });
 
   const handleStartProcessing = async () => {
     if (!uploadedProject && !confirmedRights) {
@@ -180,31 +231,20 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     }
 
     setJobError('');
+    setExtractError(null);
     setJobProgress(5);
     setJobStage('Queueing processing job...');
     setJobStatus('QUEUED');
     setStep(3);
 
-    const payload = {
-      mode,
-      aspect_ratio: settings.aspect_ratio,
-      resolution: settings.resolution,
-      crop_mode: settings.crop_mode,
-      num_clips: settings.num_clips,
-      target_duration: settings.target_duration,
-      min_duration: settings.min_duration,
-      max_duration: settings.max_duration,
-      manual_clips: mode === 'manual' ? manualClips : null,
-      watermark,
-      text_overlay: textOverlay,
-      subtitle_style: subtitleStyle,
-      burn_subtitles: burnSubtitles,
-    };
+    const payload = buildProcessingPayload();
 
     try {
       if (uploadedProject?.project_id) {
         await api.processProject(uploadedProject.project_id, payload);
         setCurrentProjectId(uploadedProject.project_id);
+      } else if (currentProjectId) {
+        await api.retryProject(currentProjectId, payload);
       } else {
         const res = await api.createProject({
           ...payload,
@@ -217,8 +257,22 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
       }
     } catch (err) {
       setStep(2);
-      setJobError(err.message || 'Could not start video processing.');
-      toast.error(err.message || 'Could not start video processing.');
+      const errMsg = err.message || 'This video cannot currently be processed. Try uploading your video file instead.';
+      setJobError(errMsg);
+      setExtractError({
+        code: err.errorCode || 'YOUTUBE_DOWNLOAD_FAILED',
+        message: errMsg,
+        retryable: Boolean(err.retryable),
+      });
+      toast.error(errMsg);
+    }
+  };
+
+  const handleRetryWithoutDuplicate = async () => {
+    if (currentProjectId) {
+      await handleStartProcessing();
+    } else if (youtubeUrl.trim()) {
+      await handleFetchYoutube(youtubeUrl.trim());
     }
   };
 
@@ -240,7 +294,13 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             toast.success(`Ready! ${(res.clips || []).length} video output(s) generated.`);
             clearInterval(timer);
           } else if (res.job.status === 'FAILED' || res.job.status === 'CANCELLED') {
-            setJobError(res.job.error || 'Video processing failed. Please try again.');
+            const errMsg = res.job.error || 'This video cannot currently be processed. Try uploading your video file instead.';
+            setJobError(errMsg);
+            setExtractError({
+              code: res.job.error_code || 'YOUTUBE_DOWNLOAD_FAILED',
+              message: errMsg,
+              retryable: true,
+            });
             setStep(2);
             clearInterval(timer);
           }
@@ -260,7 +320,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
   const handleConfirmCancel = async () => {
     setShowCancelModal(false);
     if (currentProjectId) {
-      await api.cancelProject(currentProjectId).catch(() => {});
+      await api.cancelProject(currentProjectId).catch(() => { });
     }
     setStep(2);
     toast.info('Processing cancelled.');
@@ -273,6 +333,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     setCurrentProjectId(null);
     setGeneratedClips([]);
     setJobError('');
+    setExtractError(null);
   };
 
   const activeDuration = uploadedProject?.video_duration || youtubeMeta?.duration || 120;
@@ -321,30 +382,59 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             sourceType={uploadedProject ? 'upload' : 'youtube'}
             uploadedProject={uploadedProject}
             onChangeSource={resetWorkspace}
+            extractErrorCode={extractError?.code || null}
           />
 
-          {jobError && (
-            <div
-              style={{
-                padding: '12px 16px',
-                borderRadius: '6px',
-                border: '1.5px solid #ef4444',
-                background: 'rgba(239, 68, 68, 0.08)',
-                color: '#ef4444',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <AlertCircle size={16} />
-              <span>{jobError}</span>
-            </div>
-          )}
+            {(jobError || extractError) && (
+              <div
+                style={{
+                  padding: '12px 16px',
+                  borderRadius: '6px',
+                  border: '1.5px solid #ef4444',
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  color: '#ef4444',
+                  fontSize: '13.5px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: '1 1 260px' }}>
+                  <AlertCircle size={17} style={{ marginTop: '2px', flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontWeight: 700 }}>
+                      {extractError?.code === 'YOUTUBE_BOT_VERIFICATION_REQUIRED'
+                        ? 'YouTube requires additional verification.'
+                        : 'This video cannot currently be processed.'}
+                    </div>
+                    <div style={{ fontSize: '12.5px', marginTop: '2px' }}>
+                      {jobError || extractError?.message || 'Try uploading your video file instead.'}
+                    </div>
+                  </div>
+                </div>
 
-          {!uploadedProject && ((youtubeMeta && !youtubeMeta.can_acquire_direct) || Boolean(jobError)) && (
-            <VideoUploader compact onUploaded={handleVideoUploaded} />
+                <button
+                  type="button"
+                  onClick={handleRetryWithoutDuplicate}
+                  disabled={fetchingMeta}
+                  className="btn btn-secondary btn-sm"
+                >
+                  <RefreshCw size={14} className={fetchingMeta ? 'spin' : ''} />
+                  <span>{fetchingMeta ? 'Retrying...' : 'Retry'}</span>
+                </button>
+              </div>
+            )}
+
+          {!uploadedProject && ((youtubeMeta && !youtubeMeta.can_acquire_direct) || Boolean(jobError) || Boolean(extractError)) && (
+            <VideoUploader
+              compact
+              projectId={currentProjectId}
+              sourceUrl={youtubeUrl}
+              projectName={youtubeMeta?.title || ''}
+              onUploaded={handleVideoUploaded}
+            />
           )}
 
           <CreationModeSelector mode={mode} onChange={setMode} />
@@ -435,10 +525,10 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
                 {!uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct
                   ? 'Upload Video File Above First'
                   : mode === 'full_convert'
-                  ? 'Convert Full Video'
-                  : mode === 'manual'
-                  ? `Export ${manualClips.length} Manual Clip(s)`
-                  : `Generate ${settings.num_clips} Clips`}
+                    ? 'Convert Full Video'
+                    : mode === 'manual'
+                      ? `Export ${manualClips.length} Manual Clip(s)`
+                      : `Generate ${settings.num_clips} Clips`}
               </span>
             </button>
           </div>

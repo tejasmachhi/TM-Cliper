@@ -97,6 +97,7 @@ class AnalysisJob(Base):
     job_status = Column(String(50), default="QUEUED")
     progress = Column(Integer, default=0)
     current_stage = Column(String(200), default="Queued")
+    error_code = Column(String(64), nullable=True)
     error_message = Column(Text, nullable=True)
     cancelled = Column(Boolean, default=False)
     started_at = Column(DateTime, default=datetime.datetime.utcnow)

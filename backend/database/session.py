@@ -56,8 +56,13 @@ def _relax_legacy_userid_notnull(conn, table_name: str):
 
 
 def run_safe_migrations():
-    """Safely adds new columns and relaxes legacy NOT NULL constraints on existing SQLite tables."""
+    """Safely adds new columns and relaxes legacy NOT NULL constraints on existing databases."""
     if "sqlite" not in DATABASE_URL:
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE analysis_jobs ADD COLUMN IF NOT EXISTS error_code VARCHAR(64)"))
+        except Exception:
+            pass
         return
 
     column_migrations = [
@@ -68,6 +73,7 @@ def run_safe_migrations():
         ("projects", "source_reason", "TEXT"),
         ("analysis_jobs", "session_id", "VARCHAR(64)"),
         ("analysis_jobs", "cancelled", "BOOLEAN DEFAULT 0"),
+        ("analysis_jobs", "error_code", "VARCHAR(64)"),
         ("clips", "session_id", "VARCHAR(64)"),
         ("clips", "resolution", "VARCHAR(32) DEFAULT '1080p'"),
         ("clips", "customization_json", "TEXT DEFAULT '{}'"),

@@ -72,6 +72,19 @@ DATABASE_URL = _raw_db_url
 FFMPEG_THREADS = int(os.getenv("FFMPEG_THREADS", "2" if APP_ENV == "production" else "0"))
 MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "1" if APP_ENV == "production" else "2"))
 
+# Server-side YouTube extraction configuration (cookies are never exposed to clients or logged)
+YOUTUBE_COOKIES_FILE = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
+YOUTUBE_COOKIES_B64 = os.getenv("YOUTUBE_COOKIES_B64", "").strip()
+YOUTUBE_PLAYER_CLIENTS = [
+    c.strip()
+    for c in os.getenv("YOUTUBE_PLAYER_CLIENTS", "android,ios,web").split(",")
+    if c.strip()
+] or ["android", "ios", "web"]
+YOUTUBE_METADATA_TIMEOUT_SEC = int(os.getenv("YOUTUBE_METADATA_TIMEOUT_SEC", "20"))
+YOUTUBE_DOWNLOAD_TIMEOUT_SEC = int(os.getenv("YOUTUBE_DOWNLOAD_TIMEOUT_SEC", "300"))
+YOUTUBE_RETRY_ATTEMPTS = max(1, int(os.getenv("YOUTUBE_RETRY_ATTEMPTS", "3")))
+YOUTUBE_RETRY_BACKOFF_SEC = float(os.getenv("YOUTUBE_RETRY_BACKOFF_SEC", "1.5"))
+
 
 def get_ffmpeg_executable() -> str:
     """Detects available FFmpeg executable from imageio-ffmpeg, custom path, or PATH."""

@@ -60,12 +60,16 @@ export function getMediaUrl(path) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status = 0, kind = 'server') {
-    super(message);
-    this.status = status;
-    this.kind = kind; // network | validation | permission | not_found | server
+    constructor(message, status = 0, kind = 'server', extra = {}) {
+      super(message);
+      this.status = status;
+      this.kind = kind; // network | validation | permission | not_found | server
+      this.errorCode = extra.error_code || extra.errorCode || null;
+      this.retryable = Boolean(extra.retryable);
+      this.fallbackAvailable = Boolean(extra.fallback_available ?? extra.fallbackAvailable);
+      this.partialMetadata = extra.partial_metadata || extra.partialMetadata || null;
+    }
   }
-}
 
 function classifyHttpError(status) {
   if (status === 400 || status === 422 || status === 413) return 'validation';
@@ -104,7 +108,12 @@ export async function fetchApi(endpoint, options = {}) {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({ detail: res.statusText || 'Request failed' }));
-      throw new ApiError(errBody.detail || `Request failed (${res.status})`, res.status, classifyHttpError(res.status));
+      throw new ApiError(
+        errBody.message || errBody.detail || `Request failed (${res.status})`,
+        res.status,
+        classifyHttpError(res.status),
+        errBody
+      );
     }
 
     const contentType = res.headers.get('content-type') || '';
@@ -141,6 +150,9 @@ export function uploadWithProgress(endpoint, formData, onProgress) {
     };
 
     xhr.onload = () => {
+      const returnedToken = xhr.getResponseHeader && xhr.getResponseHeader('X-Session-Token');
+      if (returnedToken) saveSessionToken(returnedToken);
+
       let data = {};
       try {
         data = JSON.parse(xhr.responseText || '{}');
@@ -150,7 +162,7 @@ export function uploadWithProgress(endpoint, formData, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
       } else {
-        reject(new ApiError(data.detail || `Upload failed (${xhr.status})`, xhr.status, classifyHttpError(xhr.status)));
+        reject(new ApiError(data.message || data.detail || `Upload failed (${xhr.status})`, xhr.status, classifyHttpError(xhr.status), data));
       }
     };
 
@@ -181,6 +193,12 @@ export const api = {
   getProject: (projectId) => fetchApi(`/projects/${projectId}`),
   createProject: (data) => fetchApi('/projects/create', { method: 'POST', body: JSON.stringify(data) }),
   processProject: (projectId, data) => fetchApi(`/projects/${projectId}/process`, { method: 'POST', body: JSON.stringify(data), timeoutMs: 60000 }),
+  retryProject: (projectId, data = null) =>
+    fetchApi(`/projects/${projectId}/retry`, {
+      method: 'POST',
+      ...(data ? { body: JSON.stringify(data) } : {}),
+      timeoutMs: 60000,
+    }),
   cancelProject: (projectId) => fetchApi(`/projects/${projectId}/cancel`, { method: 'POST' }),
   renameProject: (projectId, project_name) => fetchApi(`/projects/${projectId}`, { method: 'PATCH', body: JSON.stringify({ project_name }) }),
   deleteProject: (projectId) => fetchApi(`/projects/${projectId}`, { method: 'DELETE' }),

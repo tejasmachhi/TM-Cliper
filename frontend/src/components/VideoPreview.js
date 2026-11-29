@@ -8,6 +8,7 @@ export default function VideoPreview({
   sourceType,
   uploadedProject,
   onChangeSource,
+  extractErrorCode = null,
 }) {
   if (sourceType === 'upload' && uploadedProject) {
     return (
@@ -43,6 +44,11 @@ export default function VideoPreview({
               <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', padding: '10px 12px', borderRadius: '6px', border: '1.5px solid rgba(34, 197, 94, 0.4)', background: 'rgba(34, 197, 94, 0.08)' }}>
                 Original video file is stored in your private session and ready for AI clipping, manual trimming, or full-length conversion.
               </div>
+              {uploadedProject.original_source_url && (
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                  Original YouTube URL preserved: <strong>{uploadedProject.original_source_url}</strong>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -131,10 +137,18 @@ export default function VideoPreview({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: canAcquire ? '#15803d' : '#b45309' }}>
                 {canAcquire ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-                <span>{canAcquire ? 'Source Stream Accessible' : 'Direct Media Acquisition Unavailable'}</span>
+                <span>
+                  {canAcquire
+                    ? 'Video information loaded successfully.'
+                    : extractErrorCode === 'YOUTUBE_BOT_VERIFICATION_REQUIRED'
+                      ? 'YouTube requires additional verification.'
+                      : 'This video cannot currently be processed.'}
+                </span>
               </div>
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                {metadata.availability_reason}
+                {canAcquire
+                  ? metadata.availability_reason || 'Video information loaded successfully.'
+                  : metadata.availability_reason || 'This video cannot currently be processed. Try uploading your video file instead.'}
               </div>
             </div>
           </div>
