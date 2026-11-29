@@ -55,13 +55,19 @@ textarea {
   }
 }
 
-// Universal Max 6px Border Radius & No % Radius on buttons/cards
+// Universal Max 6px Border Radius & No % Radius on any button, card, pill, badge, or container
+[style*="border-radius"],
+[style*="borderRadius"],
 button,
 .btn,
 .card,
 .clip-card,
 .badge,
 .pill,
+.tag,
+.chip,
+.tab,
+.nav-link,
 .modal-content,
 input,
 select,

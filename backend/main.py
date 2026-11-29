@@ -90,6 +90,7 @@ try:
     from backend.services.watermark_service import render_watermark_preview_frame
     from backend.services.subtitle_service import (
         is_local_stt_available,
+        transcribe_audio_if_available,
         write_cues_to_srt,
     )
     from backend.routes.youtube import router as youtube_router
@@ -153,6 +154,7 @@ except ImportError:
     from services.watermark_service import render_watermark_preview_frame
     from services.subtitle_service import (
         is_local_stt_available,
+        transcribe_audio_if_available,
         write_cues_to_srt,
     )
     from routes.youtube import router as youtube_router
@@ -222,10 +224,10 @@ class ProcessOptionsRequest(BaseModel):
     aspect_ratio: str = "9:16"
     resolution: str = "1080p"
     crop_mode: str = "crop"  # crop, fit
-    num_clips: int = 5
-    target_duration: int = 30
-    min_duration: Optional[int] = None
-    max_duration: Optional[int] = None
+    num_clips: int = 6
+    target_duration: int = 45
+    min_duration: Optional[int] = 30
+    max_duration: Optional[int] = 60
     manual_clips: Optional[List[ManualClipSegment]] = None
     watermark: Optional[Dict[str, Any]] = None
     text_overlay: Optional[Dict[str, Any]] = None
@@ -242,10 +244,10 @@ class CreateProjectRequest(BaseModel):
     aspect_ratio: str = "9:16"
     resolution: str = "1080p"
     crop_mode: str = "crop"
-    num_clips: int = 5
-    target_duration: int = 30
-    min_duration: Optional[int] = None
-    max_duration: Optional[int] = None
+    num_clips: int = 6
+    target_duration: int = 45
+    min_duration: Optional[int] = 30
+    max_duration: Optional[int] = 60
     manual_clips: Optional[List[ManualClipSegment]] = None
     watermark: Optional[Dict[str, Any]] = None
     text_overlay: Optional[Dict[str, Any]] = None
@@ -327,7 +329,7 @@ def get_session_info(session: AnonymousSession = Depends(get_or_create_session))
 @app.get("/api/settings")
 def get_settings(session: AnonymousSession = Depends(get_or_create_session)):
     defaults = {
-        "default_clips": 5,
+        "default_clips": 6,
         "default_aspect_ratio": "9:16",
         "default_resolution": "1080p",
         "default_crop_mode": "crop",
@@ -802,7 +804,7 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
                     job.job_status = "FAILED"
                     job.error_code = sue.error_code
                     job.error_message = str(sue)
-                    job.current_stage = "YouTube extraction failed — try uploading your video file instead"
+                    job.current_stage = "YouTube extraction failed — verification required"
                     db.commit()
                     return
 
@@ -839,9 +841,39 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
             project.video_duration = duration
             db.commit()
 
-            # Load transcript cues if any exist
+            # Load transcript cues (or run local Whisper STT if installed and captions absent)
             transcript_rows = db.query(Transcript).filter(Transcript.project_id == project.id).order_by(Transcript.start_time.asc()).all()
             cues = [{"start": t.start_time, "end": t.end_time, "text": t.text} for t in transcript_rows]
+            if not cues and is_local_stt_available():
+                import subprocess as _sp
+                stt_wav = str(dirs["root"] / "stt_audio.wav")
+                try:
+                    _sp.run(
+                        [FFMPEG_EXE, "-y", "-i", source_media_path, "-vn", "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", stt_wav],
+                        stdout=_sp.DEVNULL,
+                        stderr=_sp.DEVNULL,
+                        timeout=120,
+                    )
+                    if os.path.exists(stt_wav):
+                        stt_res = transcribe_audio_if_available(stt_wav)
+                        cues = stt_res.get("cues") or []
+                        for c in cues:
+                            db.add(Transcript(
+                                id=f"tr-{uuid.uuid4().hex[:10]}",
+                                project_id=project.id,
+                                start_time=c["start"],
+                                end_time=c["end"],
+                                text=c["text"],
+                            ))
+                        db.commit()
+                except Exception:
+                    pass
+                finally:
+                    if os.path.exists(stt_wav):
+                        try:
+                            os.remove(stt_wav)
+                        except Exception:
+                            pass
 
             # Build segments depending on selected creation mode
             segments: List[Dict[str, Any]] = []
@@ -913,10 +945,10 @@ def background_processing_task(project_id: str, session_id: str, options: Dict[s
                     video_title=project.video_title or project.project_name,
                     video_duration=duration,
                     category="General",
-                    num_clips=int(options.get("num_clips", 5)),
-                    target_duration=int(options.get("target_duration", 30)),
-                    min_duration=options.get("min_duration"),
-                    max_duration=options.get("max_duration"),
+                    num_clips=int(options.get("num_clips", 6)),
+                    target_duration=int(options.get("target_duration", 45)),
+                    min_duration=options.get("min_duration", 30),
+                    max_duration=options.get("max_duration", 60),
                     aspect_ratio=aspect_ratio,
                     transcript_cues=cues,
                     chapters_or_timestamps=chapters,
@@ -1554,12 +1586,36 @@ def get_clip_thumbnail(
     db: Session = Depends(get_db),
 ):
     clip = verify_clip_owner(clip_id, session, db)
-    if not clip.thumbnail_path:
-        raise HTTPException(status_code=404, detail="Thumbnail not available")
-    fp = safe_resolve_path(clip.thumbnail_path)
-    if not fp.exists():
-        raise HTTPException(status_code=404, detail="Thumbnail not found on disk")
-    return FileResponse(path=str(fp), media_type="image/jpeg")
+    # 1. Check clip's own thumbnail file if already on disk
+    if clip.thumbnail_path:
+        fp = safe_resolve_path(clip.thumbnail_path)
+        if fp.exists():
+            return FileResponse(path=str(fp), media_type="image/jpeg")
+
+    # 2. Generate thumbnail dynamically from clip MP4 if available
+    if clip.file_path:
+        clip_fp = safe_resolve_path(clip.file_path)
+        if clip_fp.exists():
+            try:
+                dest_thumb = dirs["thumbnails"] / f"{clip.id}.jpg"
+                seek = min(1.0, max(0.1, (clip.duration or 2.0) * 0.25))
+                generate_thumbnail(str(clip_fp), str(dest_thumb), seek_sec=seek)
+                if dest_thumb.exists():
+                    clip.thumbnail_path = os.path.relpath(dest_thumb, BASE_DIR).replace("\\", "/")
+                    db.commit()
+                    return FileResponse(path=str(dest_thumb), media_type="image/jpeg")
+            except Exception:
+                pass
+
+    # 3. Fallback to parent project's thumbnail if exists
+    if clip.project_id:
+        proj = db.query(Project).filter(Project.id == clip.project_id).first()
+        if proj and proj.video_thumbnail:
+            p_fp = safe_resolve_path(proj.video_thumbnail)
+            if p_fp.exists():
+                return FileResponse(path=str(p_fp), media_type="image/jpeg")
+
+    raise HTTPException(status_code=404, detail="Thumbnail not available")
 
 
 @app.patch("/api/clips/{clip_id}")
