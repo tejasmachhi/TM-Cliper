@@ -103,7 +103,8 @@ def resolve_server_cookie_file() -> Optional[str]:
         with _COOKIE_LOCK:
             try:
                 if not _COOKIES_B64_PATH.exists() or _COOKIES_B64_PATH.stat().st_size == 0:
-                    raw_bytes = base64.b64decode(YOUTUBE_COOKIES_B64.encode("ascii"), validate=True)
+                    cleaned_b64 = re.sub(r"\s+", "", YOUTUBE_COOKIES_B64)
+                    raw_bytes = base64.b64decode(cleaned_b64.encode("ascii"), validate=True)
                     _COOKIES_B64_PATH.parent.mkdir(parents=True, exist_ok=True)
                     with open(_COOKIES_B64_PATH, "wb") as f:
                         f.write(raw_bytes)
