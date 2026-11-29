@@ -70,10 +70,18 @@ def set_session_cookie(response: Response, signed_cookie: str):
     )
 
 
+def _extract_session_token(request: Request) -> Optional[str]:
+    return (
+        request.cookies.get(SESSION_COOKIE_NAME)
+        or request.headers.get("X-Session-Token")
+        or request.query_params.get("st")
+    )
+
+
 def get_or_create_session(request: Request, response: Response, db: Session = Depends(get_db)) -> AnonymousSession:
-    """Resolves the visitor's isolated anonymous session from cookie, or creates a brand new one."""
+    """Resolves the visitor's isolated anonymous session from cookie or signed header, or creates a new one."""
     now = datetime.datetime.utcnow()
-    cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
+    cookie_val = _extract_session_token(request)
     raw_token = _verify_signed_token(cookie_val) if cookie_val else None
 
     if raw_token:
@@ -83,6 +91,7 @@ def get_or_create_session(request: Request, response: Response, db: Session = De
             session.last_active_at = now
             session.expires_at = now + datetime.timedelta(days=SESSION_TTL_DAYS)
             db.commit()
+            response.headers["X-Session-Token"] = cookie_val
             return session
         elif session:
             # Expired session: remove old record and issue fresh session
@@ -105,13 +114,15 @@ def get_or_create_session(request: Request, response: Response, db: Session = De
     db.refresh(new_session)
     get_session_storage_dir(session_id)
 
-    set_session_cookie(response, _sign_token(new_raw))
+    signed = _sign_token(new_raw)
+    set_session_cookie(response, signed)
+    response.headers["X-Session-Token"] = signed
     return new_session
 
 
 def get_existing_session_optional(request: Request, db: Session) -> Optional[AnonymousSession]:
     """Reads an existing valid session without setting cookies (useful for OAuth callbacks)."""
-    cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
+    cookie_val = _extract_session_token(request)
     raw_token = _verify_signed_token(cookie_val) if cookie_val else None
     if not raw_token:
         return None

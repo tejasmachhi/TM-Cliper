@@ -231,8 +231,12 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             clearInterval(timer);
           }
         }
-      } catch {
-        // transient poll error
+      } catch (err) {
+        if (err?.status === 404 || err?.status === 403) {
+          clearInterval(timer);
+          setJobError(err.message || 'Project session could not be verified. Please try again.');
+          setStep(2);
+        }
       }
     }, 1800);
 

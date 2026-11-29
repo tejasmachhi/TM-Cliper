@@ -13,6 +13,33 @@ const BACKEND_ORIGIN = (
   (API_BASE.startsWith('http') ? API_BASE.replace(/\/api$/, '') : '')
 ).replace(/\/+$/, '');
 
+const SESSION_STORAGE_KEY = 'tm_session_token';
+
+function getStoredSessionToken() {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(SESSION_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSessionToken(token) {
+  if (!token || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, token);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+function appendSessionQuery(url) {
+  const token = getStoredSessionToken();
+  if (!token || !url || url.startsWith('data:') || url.includes('st=')) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}st=${encodeURIComponent(token)}`;
+}
+
 export function getApiBaseUrl() {
   return API_BASE;
 }
@@ -23,13 +50,13 @@ export function getMediaUrl(path) {
     return path;
   }
   const clean = path.startsWith('/') ? path : `/${path}`;
+  let resolved = clean;
   if (clean.startsWith('/api/') && API_BASE !== '/api') {
-    return `${API_BASE}${clean.slice(4)}`;
+    resolved = `${API_BASE}${clean.slice(4)}`;
+  } else if (BACKEND_ORIGIN && typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    resolved = `${BACKEND_ORIGIN}${clean}`;
   }
-  if (BACKEND_ORIGIN && typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return `${BACKEND_ORIGIN}${clean}`;
-  }
-  return clean;
+  return resolved.includes('/api/') ? appendSessionQuery(resolved) : resolved;
 }
 
 export class ApiError extends Error {
@@ -57,8 +84,10 @@ export async function fetchApi(endpoint, options = {}) {
 
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
+  const sessionToken = getStoredSessionToken();
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(sessionToken ? { 'X-Session-Token': sessionToken } : {}),
     ...(options.headers || {}),
   };
 
@@ -69,6 +98,9 @@ export async function fetchApi(endpoint, options = {}) {
       credentials: 'include',
       signal: controller.signal,
     });
+
+    const returnedToken = res.headers.get('X-Session-Token');
+    if (returnedToken) saveSessionToken(returnedToken);
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({ detail: res.statusText || 'Request failed' }));
@@ -99,6 +131,8 @@ export function uploadWithProgress(endpoint, formData, onProgress) {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url, true);
     xhr.withCredentials = true;
+    const sessionToken = getStoredSessionToken();
+    if (sessionToken) xhr.setRequestHeader('X-Session-Token', sessionToken);
 
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && typeof onProgress === 'function') {
