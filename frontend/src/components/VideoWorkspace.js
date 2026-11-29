@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, RefreshCw, AlertCircle, FileArchive, ShieldCheck, Check, CheckCircle2 } from 'lucide-react';
 import VideoUrlInput from '@/components/VideoUrlInput';
+import VideoUploader from '@/components/VideoUploader';
 import VideoPreview from '@/components/VideoPreview';
 import CreationModeSelector from '@/components/CreationModeSelector';
 import VideoSettings from '@/components/VideoSettings';
@@ -157,6 +158,19 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
     } finally {
       setFetchingMeta(false);
     }
+  };
+
+  const handleVideoUploaded = (res) => {
+    setUploadedProject({
+      ...res,
+      source_url: api.getMediaUrl(res.source_url),
+    });
+    setYoutubeMeta(null);
+    setJobError('');
+    setCurrentProjectId(res.project_id);
+    const dur = Math.max(10, Number(res.video_duration) || 60);
+    setManualClips([{ title: 'Clip #1', start_time: 0, end_time: Math.min(30, dur) }]);
+    toast.success('Video uploaded and ready.');
   };
 
   const handleStartProcessing = async () => {
@@ -329,6 +343,10 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             </div>
           )}
 
+          {!uploadedProject && ((youtubeMeta && !youtubeMeta.can_acquire_direct) || Boolean(jobError)) && (
+            <VideoUploader compact onUploaded={handleVideoUploaded} />
+          )}
+
           <CreationModeSelector mode={mode} onChange={setMode} />
 
           <VideoSettings mode={mode} settings={settings} onChange={setSettings} />
@@ -400,6 +418,7 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
             <button
               type="button"
               onClick={handleStartProcessing}
+              disabled={!uploadedProject && Boolean(youtubeMeta && !youtubeMeta.can_acquire_direct)}
               className="btn"
               style={{
                 background: '#7c3aed',
@@ -407,11 +426,15 @@ export default function VideoWorkspace({ initialUrl = '', initialProjectId = '' 
                 fontWeight: 700,
                 height: '42px',
                 padding: '0 24px',
+                opacity: !uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct ? 0.55 : 1,
+                cursor: !uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct ? 'not-allowed' : 'pointer',
               }}
             >
               <Sparkles size={16} />
               <span>
-                {mode === 'full_convert'
+                {!uploadedProject && youtubeMeta && !youtubeMeta.can_acquire_direct
+                  ? 'Upload Video File Above First'
+                  : mode === 'full_convert'
                   ? 'Convert Full Video'
                   : mode === 'manual'
                   ? `Export ${manualClips.length} Manual Clip(s)`
