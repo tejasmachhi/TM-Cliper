@@ -112,9 +112,10 @@ def acquire_youtube_source(
                 progress_callback(pct)
 
     ydl_opts = {
-        "format": "bestvideo[height<=2160][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[ext=mp4]/best",
         "merge_output_format": "mp4",
         "outtmpl": out_template,
+        "extractor_args": {"youtube": {"player_client": ["android", "ios", "web"]}},
         "ffmpeg_location": FFMPEG_EXE,
         "noplaylist": True,
         "quiet": True,
@@ -175,6 +176,7 @@ def acquire_youtube_source(
     except SourceUnavailableError:
         raise
     except Exception as exc:
+        print(f"[media_source_service] yt-dlp download error for {video_id}: {exc}")
         msg = str(exc).lower()
         if any(k in msg for k in ["private", "sign in", "login", "cookies", "403", "drm", "unavailable", "age"]):
             raise SourceUnavailableError("We couldn't access this video due to platform access restrictions. Upload your original video file instead.")

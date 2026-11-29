@@ -157,7 +157,8 @@ def get_youtube_metadata(url: str) -> Dict[str, Any]:
         "no_warnings": True,
         "extract_flat": False,
         "noplaylist": True,
-        "socket_timeout": 12,
+        "socket_timeout": 15,
+        "extractor_args": {"youtube": {"player_client": ["android", "ios", "web"]}},
         "ffmpeg_location": FFMPEG_EXE,
     }
 
@@ -205,5 +206,6 @@ def get_youtube_metadata(url: str) -> Dict[str, Any]:
                 "embed_url": f"https://www.youtube.com/embed/{video_id}",
                 **avail,
             }
-    except Exception:
+    except Exception as exc:
+        print(f"[youtube_service] yt-dlp metadata error for {video_id}: {exc}")
         return _fetch_oembed_fallback(video_id, canonical_url)
